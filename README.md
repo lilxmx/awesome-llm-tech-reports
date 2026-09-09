@@ -14,8 +14,9 @@ Markdown 是内容源文件，便于在线阅读、评论和提交 Pull Request�
 | DeepSeek | DeepSeek-V4 | [arXiv:2606.19348](https://arxiv.org/abs/2606.19348) | [阅读](reports/DeepSeek-V4/DeepSeek-V4_中文技术解读.md) | [下载](reports/DeepSeek-V4/DeepSeek-V4_中文技术解读.pdf) |
 | 智谱 GLM | GLM-5 | [arXiv:2602.15763](https://arxiv.org/abs/2602.15763) | [阅读](reports/GLM-5/GLM-5_中文技术解读.md) | [下载](reports/GLM-5/GLM-5_中文技术解读.pdf) |
 | Moonshot AI | Kimi-K3 | [arXiv:2607.24653](https://arxiv.org/abs/2607.24653) | [阅读](reports/Kimi-K3/Kimi-K3_中文技术解读.md) | [下载](reports/Kimi-K3/Kimi-K3_中文技术解读.pdf) |
+| Anker | MultiModal-LLM | 岗位面试知识系统 | [阅读](reports/Anker-MultimodalLLM/Anker-MultimodalLLM_中文技术解读.md) | [下载](reports/Anker-MultimodalLLM/Anker-MultimodalLLM_中文技术解读.pdf) |
 
-更新时间：2026-09-02。
+更新时间：2026-09-09。
 
 ## 每份解读关注什么
 
@@ -40,9 +41,12 @@ Markdown 是内容源文件，便于在线阅读、评论和提交 Pull Request�
 .
 ├── README.md
 ├── CONTRIBUTING.md
+├── docs/
+│   └── report-design-guide.md
 ├── templates/
 │   └── report-template.md
 ├── tools/
+│   ├── build_report_pdfs.py
 │   ├── check_repo.py
 │   └── render_formula_assets.py
 └── reports/
@@ -51,7 +55,8 @@ Markdown 是内容源文件，便于在线阅读、评论和提交 Pull Request�
     │   └── Qwen3_中文技术解读.pdf
     ├── DeepSeek-V4/
     ├── GLM-5/
-    └── Kimi-K3/
+    ├── Kimi-K3/
+    └── Anker-MultimodalLLM/
 ```
 
 ## 证据标记
@@ -64,7 +69,9 @@ Markdown 是内容源文件，便于在线阅读、评论和提交 Pull Request�
 
 ## 参与贡献
 
-欢迎纠正事实、补充一手证据、改进中文解释、增加评测案例或提交新的旗舰模型报告。请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)，并优先从原始技术报告、官方模型卡、官方代码仓库和官方博客取证。
+欢迎纠正事实、补充一手证据、改进中文解释、增加评测案例或提交新的旗舰模型报告。新建或重构报告时，请先阅读 [技术报告解读与 PDF 设计规范](docs/report-design-guide.md) 和 [CONTRIBUTING.md](CONTRIBUTING.md)，并优先从原始技术报告、官方模型卡、官方代码仓库和官方博客取证。
+
+公式与 PDF 可以从 Markdown 统一重建：先运行 `python3 tools/render_formula_assets.py`，再运行 `python3 tools/build_report_pdfs.py reports/<模型>/<模型>_中文技术解读.md`。所需依赖见贡献指南。
 
 ## License
 
