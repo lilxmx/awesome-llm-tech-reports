@@ -101,7 +101,7 @@ last_updated: "2026-09-09"
 
 一张 RGB 图片可以表示为高度 H、宽度 W、通道数 C 的三维张量。RGB 情况下 C 等于 3。
 
-![图片张量公式](assets/formulas/01_image_tensor.png)
+<p align="center"><img src="assets/formulas/01_image_tensor.png" alt="图片张量公式" width="70%"></p>
 
 图片文件中的 JPEG/PNG 字节不能直接送入 ViT。通常先做：
 
@@ -142,7 +142,7 @@ last_updated: "2026-09-09"
 
 patch 边长为 p 时，带 padding 的 patch 数量为：
 
-![Patch 数量公式](assets/formulas/02_patch_count.png)
+<p align="center"><img src="assets/formulas/02_patch_count.png" alt="Patch 数量公式" width="70%"></p>
 
 在贯穿例子中：
 
@@ -155,11 +155,11 @@ patch 边长为 p 时，带 padding 的 patch 数量为：
 
 单个 RGB patch 包含 14×14×3 = 588 个数。展平后：
 
-![Patch 向量维度](assets/formulas/03_patch_vector.png)
+<p align="center"><img src="assets/formulas/03_patch_vector.png" alt="Patch 向量维度" width="70%"></p>
 
 然后用一层线性变换，将 588 维像素向量投影为视觉隐藏维 d_v：
 
-![Patch Embedding 公式](assets/formulas/04_patch_embedding.png)
+<p align="center"><img src="assets/formulas/04_patch_embedding.png" alt="Patch Embedding 公式" width="70%"></p>
 
 假设 d_v = 1152，那么每个 patch 从 588 个原始像素数值变成一个 1152 维向量。
 
@@ -210,7 +210,7 @@ patch 边长为 p 时，带 padding 的 patch 数量为：
 
 ViT 输入通常是 patch embedding 加位置 embedding：
 
-![ViT 输入公式](assets/formulas/05_vit_input.png)
+<p align="center"><img src="assets/formulas/05_vit_input.png" alt="ViT 输入公式" width="70%"></p>
 
 位置方法常见三类：
 
@@ -245,7 +245,7 @@ DeepSeek-OCR 2 的核心动机正是：固定 raster order 是一种不一定正
 
 对每个 token 的 hidden state 分别线性投影得到 Query、Key、Value，然后计算：
 
-![Attention 公式](assets/formulas/06_attention.png)
+<p align="center"><img src="assets/formulas/06_attention.png" alt="Attention 公式" width="70%"></p>
 
 直觉：
 
@@ -284,13 +284,13 @@ DeepSeek-OCR 2 的核心动机正是：固定 raster order 是一种不一定正
 5. MLP；
 6. Residual。
 
-![ViT Block 公式](assets/formulas/07_vit_block.png)
+<p align="center"><img src="assets/formulas/07_vit_block.png" alt="ViT Block 公式" width="70%"></p>
 
 Self-Attention 负责 token 之间交换信息，MLP 负责对每个 token 的通道维做非线性变换，Residual 保留原信息并改善深层训练。
 
 ### 5.3 ViT 最终输出是什么
 
-![视觉编码器输出公式](assets/formulas/08_vision_output.png)
+<p align="center"><img src="assets/formulas/08_vision_output.png" alt="视觉编码器输出公式" width="70%"></p>
 
 这是 N 个上下文化视觉特征，而不是 N 个类别标签。
 
@@ -350,7 +350,7 @@ GLM-5V-Turbo 的 CogViT 报告使用 SigLIP2 语义特征与 DINOv3 纹理特征
 
 Projector 的公式可以是两层 MLP：
 
-![Projector 公式](assets/formulas/09_projector.png)
+<p align="center"><img src="assets/formulas/09_projector.png" alt="Projector 公式" width="70%"></p>
 
 这里 M 不一定等于 N：
 
@@ -393,7 +393,7 @@ Projector 的公式可以是两层 MLP：
 
 视觉 token 经 projector 后，最后一维与 LLM token embedding 相同，就可以拼成一条序列：
 
-![统一序列公式](assets/formulas/10_sequence.png)
+<p align="center"><img src="assets/formulas/10_sequence.png" alt="统一序列公式" width="70%"></p>
 
 实际结构可能是：
 
@@ -481,7 +481,7 @@ Prefix 方案把视觉 token 与文本放入同一序列。Cross-Attention 则�
 - 视觉 feature 产生 Key 和 Value；
 - 文本在需要时从视觉 memory 读取。
 
-![Cross-Attention 公式](assets/formulas/11_cross_attention.png)
+<p align="center"><img src="assets/formulas/11_cross_attention.png" alt="Cross-Attention 公式" width="70%"></p>
 
 ### 8.1 它与 Self-Attention 的差别
 
@@ -514,7 +514,7 @@ Cross-Attention 的 Q 来自文本，K/V 来自视觉。文本 token “最大�
 
 Q-Former 准备 K 个 learnable query。每个 query 通过 cross-attention 从 N 个视觉 token 中读取信息：
 
-![Q-Former 公式](assets/formulas/17_qformer.png)
+<p align="center"><img src="assets/formulas/17_qformer.png" alt="Q-Former 公式" width="70%"></p>
 
 例如：
 
@@ -581,7 +581,7 @@ Q-Former 准备 K 个 learnable query。每个 query 通过 cross-attention 从 
 
 典型方法：CLIP/SigLIP 对比学习。
 
-![图文对比损失](assets/formulas/12_clip_loss.png)
+<p align="center"><img src="assets/formulas/12_clip_loss.png" alt="图文对比损失" width="70%"></p>
 
 一个 batch 中有 B 对图文。对于第 i 张图：
 
@@ -596,7 +596,7 @@ Q-Former 准备 K 个 learnable query。每个 query 通过 cross-attention 从 
 
 给定图文对，预测是否匹配。二分类损失：
 
-![图文匹配损失](assets/formulas/21_bce.png)
+<p align="center"><img src="assets/formulas/21_bce.png" alt="图文匹配损失" width="70%"></p>
 
 如果 hard negative 只是随机图片，任务太简单。更有价值的负样本是：
 
@@ -609,7 +609,7 @@ Q-Former 准备 K 个 learnable query。每个 query 通过 cross-attention 从 
 
 模型在图片条件下生成答案：
 
-![语言模型损失](assets/formulas/13_lm_loss.png)
+<p align="center"><img src="assets/formulas/13_lm_loss.png" alt="语言模型损失" width="70%"></p>
 
 求和集合 A 通常只包含 assistant answer token。它让视觉表示对“完成语言任务”有用。
 
@@ -630,11 +630,11 @@ Q-Former 准备 K 个 learnable query。每个 query 通过 cross-attention 从 
 
 Grounding 常用 IoU：
 
-![IoU 公式](assets/formulas/20_grounding_iou.png)
+<p align="center"><img src="assets/formulas/20_grounding_iou.png" alt="IoU 公式" width="70%"></p>
 
 综合损失可能是：
 
-![多任务损失](assets/formulas/14_total_loss.png)
+<p align="center"><img src="assets/formulas/14_total_loss.png" alt="多任务损失" width="70%"></p>
 
 权重不是越平均越好。数据规模、loss 数值范围和任务难度不同，需要监控每个任务的梯度与实际验证集收益。
 
@@ -749,7 +749,7 @@ V → Projector → Z
 
 反向时，如果三个模块都解冻：
 
-![梯度流公式](assets/formulas/16_gradient.png)
+<p align="center"><img src="assets/formulas/16_gradient.png" alt="梯度流公式" width="70%"></p>
 
 含义：
 
@@ -873,7 +873,7 @@ LLM 学会解释固定视觉特征；如果视觉特征缺细节，无能为力�
 
 视觉 token 数与图像面积成正比，而全局 attention 成本近似随 token 数平方增长：
 
-![视觉 Token 成本](assets/formulas/15_token_cost.png)
+<p align="center"><img src="assets/formulas/15_token_cost.png" alt="视觉 Token 成本" width="70%"></p>
 
 例子，patch=14：
 
@@ -1163,7 +1163,7 @@ VLM 主干输出统一 hidden representation，然后接 action head。
 
 从噪声生成一段连续 action chunk，可以表示多峰动作分布。
 
-![Flow Matching 动作损失](assets/formulas/19_flow_matching.png)
+<p align="center"><img src="assets/formulas/19_flow_matching.png" alt="Flow Matching 动作损失" width="70%"></p>
 
 直觉：
 
@@ -1185,7 +1185,7 @@ Qwen-RobotManip 还要解决跨 embodiment：
 
 ## 25. 世界模型：不输出动作，而是预测动作后果
 
-![世界模型条件概率](assets/formulas/18_world_model.png)
+<p align="center"><img src="assets/formulas/18_world_model.png" alt="世界模型条件概率" width="70%"></p>
 
 输入当前状态和候选动作，输出未来若干状态。
 

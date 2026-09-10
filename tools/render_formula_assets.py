@@ -49,7 +49,9 @@ def render_markdown(markdown_path: Path) -> int:
 
 def main() -> int:
     total = 0
-    for markdown_path in sorted(REPORTS.glob("*/*.md")):
+    markdown_paths = list(REPORTS.glob("*/*.md"))
+    markdown_paths.append(ROOT / "templates" / "report-template.md")
+    for markdown_path in sorted(markdown_paths):
         count = render_markdown(markdown_path)
         print(f"{markdown_path.relative_to(ROOT)}: {count} formulas")
         total += count

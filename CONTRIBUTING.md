@@ -49,8 +49,9 @@ Markdown 是内容源文件。PDF 应与合并后的 Markdown 内容一致，不
 2. 在独立分支修改 Markdown，并保留证据锚点。
 3. 修改公式后，运行 `python3 tools/render_formula_assets.py` 重新生成 PNG；该脚本需要 Matplotlib 与 Pillow。
 4. 运行 `python3 tools/check_repo.py` 检查文件配对、基本结构和公式资源。
-5. 如能生成 PDF，同时更新对应 PDF；不能生成时可在 Pull Request 中说明，由维护者统一导出。
-6. 在 Pull Request 中列出主要变化、原始来源和仍未解决的证据缺口。
+5. 运行 `python3 tools/build_report_pdfs.py reports/<模型>/<模型>_中文技术解读.md`，从同一 Markdown 重建 PDF；脚本需要 ReportLab、Pillow 和可用的中文字体。
+6. 用 Poppler 或其他 PDF 渲染器逐页检查封面、目录、公式、表格、分页、裁切和乱码；不能生成时可在 Pull Request 中说明，由维护者统一导出。
+7. 在 Pull Request 中列出主要变化、原始来源和仍未解决的证据缺口。
 
 ## Pull Request 检查清单
 

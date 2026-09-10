@@ -38,7 +38,12 @@ def main() -> int:
                     errors.append(f"{markdown.relative_to(ROOT)}: 缺少标记 {marker!r}")
             if not re.search(r"https://(?:arxiv\.org|github\.com|huggingface\.co)/", text):
                 errors.append(f"{markdown.relative_to(ROOT)}: 未发现一手来源链接")
-            if "<think>" in text or "</think>" in text:
+            # Literal tags are safe inside fenced or inline code. Only reject
+            # unescaped tags in prose, where Markdown renderers may consume
+            # them as HTML and hide the example from readers.
+            prose = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
+            prose = re.sub(r"`[^`]*`", "", prose)
+            if "<think>" in prose or "</think>" in prose:
                 errors.append(f"{markdown.relative_to(ROOT)}: 原始 think 标签应转义，避免被 Markdown 当作 HTML")
             if "$$" in text:
                 errors.append(f"{markdown.relative_to(ROOT)}: 不应依赖 $$ 数学渲染，请使用仓库内 PNG 公式")

@@ -12,11 +12,12 @@ Markdown 是内容源文件，便于在线阅读、评论和提交 Pull Request�
 | --- | --- | --- | --- | --- |
 | Qwen | Qwen3 | [arXiv:2505.09388](https://arxiv.org/abs/2505.09388) | [阅读](reports/Qwen3/Qwen3_中文技术解读.md) | [下载](reports/Qwen3/Qwen3_中文技术解读.pdf) |
 | DeepSeek | DeepSeek-V4 | [arXiv:2606.19348](https://arxiv.org/abs/2606.19348) | [阅读](reports/DeepSeek-V4/DeepSeek-V4_中文技术解读.md) | [下载](reports/DeepSeek-V4/DeepSeek-V4_中文技术解读.pdf) |
+| DeepSeek | DeepSeek-V4.1-Flash | [Hugging Face Tech Report](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/blob/main/DeepSeek_V41_Tech_Report.pdf) | [阅读](reports/DeepSeek-V4.1-Flash/DeepSeek-V4.1-Flash_中文技术解读.md) | [下载](reports/DeepSeek-V4.1-Flash/DeepSeek-V4.1-Flash_中文技术解读.pdf) |
 | 智谱 GLM | GLM-5 | [arXiv:2602.15763](https://arxiv.org/abs/2602.15763) | [阅读](reports/GLM-5/GLM-5_中文技术解读.md) | [下载](reports/GLM-5/GLM-5_中文技术解读.pdf) |
 | Moonshot AI | Kimi-K3 | [arXiv:2607.24653](https://arxiv.org/abs/2607.24653) | [阅读](reports/Kimi-K3/Kimi-K3_中文技术解读.md) | [下载](reports/Kimi-K3/Kimi-K3_中文技术解读.pdf) |
 | Anker | MultiModal-LLM | 岗位面试知识系统 | [阅读](reports/Anker-MultimodalLLM/Anker-MultimodalLLM_中文技术解读.md) | [下载](reports/Anker-MultimodalLLM/Anker-MultimodalLLM_中文技术解读.pdf) |
 
-更新时间：2026-09-09。
+更新时间：2026-09-10。
 
 ## 每份解读关注什么
 
@@ -32,8 +33,9 @@ Markdown 是内容源文件，便于在线阅读、评论和提交 Pull Request�
 第一次系统学习时建议先读 Qwen3。它的扩展版从 Transformer、RoPE、GQA、Tokenizer 和 MoE 基础讲起，再进入数据与训练。随后可按兴趣选择：
 
 1. DeepSeek-V4：百万 token 上下文、稀疏注意力与系统效率。
-2. GLM-5：面向真实软件工程 Agent 的训练环境和异步强化学习。
-3. Kimi-K3：混合注意力、超多专家、原生视觉与长轨迹 Agent RL。
+2. DeepSeek-V4.1-Flash：非对称 CED、CSA2 跨层复用与把 KV cache 压到 890 bytes/token。
+3. GLM-5：面向真实软件工程 Agent 的训练环境和异步强化学习。
+4. Kimi-K3：混合注意力、超多专家、原生视觉与长轨迹 Agent RL。
 
 ## 仓库结构
 
@@ -54,6 +56,7 @@ Markdown 是内容源文件，便于在线阅读、评论和提交 Pull Request�
     │   ├── Qwen3_中文技术解读.md
     │   └── Qwen3_中文技术解读.pdf
     ├── DeepSeek-V4/
+    ├── DeepSeek-V4.1-Flash/
     ├── GLM-5/
     ├── Kimi-K3/
     └── Anker-MultimodalLLM/

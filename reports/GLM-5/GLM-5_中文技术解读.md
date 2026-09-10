@@ -6,160 +6,409 @@ source: "https://arxiv.org/abs/2602.15763"
 source_version: "arXiv:2602.15763v2"
 language: "zh-CN"
 status: "maintained"
-last_updated: "2026-09-02"
+last_updated: "2026-09-03"
 ---
 
 # GLM-5 中文技术解读
 
-> **一句话判断**：GLM-5 的核心不只是更大的 MoE，而是围绕真实软件工程代理重做数据、可验证环境、异步 RL、上下文管理和评测协议。
+> **一句话判断**：GLM-5 的真正主题是把“会生成代码”升级为“能在真实仓库和环境中持续行动”；模型架构、200K 中训、可验证环境、异步 Agent RL 和上下文管理都是为这个目标服务。
 
-**原始报告**：[查看一手来源](https://arxiv.org/abs/2602.15763)（arXiv:2602.15763v2）  
-**文档性质**：原始报告：GLM-5: from Vibe Coding to Agentic Engineering（arXiv:2602.15763v2，2026-02-24）  
-**协作约定**：Markdown 是内容源文件；具体数字保留原始 PDF 页码；示意案例不得冒充 benchmark 原题。
+**原始报告**：[查看一手来源](https://arxiv.org/abs/2602.15763)（arXiv:2602.15763v2）
+**文档性质**：模型方法、Agent 训练系统与综合评测报告。
+**阅读约定**：自拟案例只用于解释 benchmark 任务形态；“作者报告”不等于独立复现；公式旁会说明它是论文原式还是通用解释。
 
-| 关键数字 | 含义 |
+| 关键数字 | GLM-5 |
 | --- | --- |
-| 744B / 40B | 总参数 / 激活参数 |
-| 28.5T | Base 训练 token |
-| 202,752 | SFT 最大上下文 |
+| 总参数 / 每 token 激活参数 | 744B / 40B |
+| 层数 / 路由专家数 | 80 / 256 |
+| Base 训练 token | 28.5T |
+| SFT 最大序列长度 | 202,752 |
+| Agent 环境 | 10K+ SWE，另有 terminal 与高难多跳搜索 |
 
-## 先看结论
+## 阅读地图与核心结论
 
-- 架构：744B 总参数、40B 激活、80 层、256 专家；MLA 降 KV，DSA 在长序列中按内容选择关键 token，MTP 服务投机解码。
-- 训练：27T 通用预训练 + 1.55T 分阶段 mid-training，合计 28.5T；上下文从 4K 扩到 200K，并集中加入 repo/issue/PR、长文档和 agent 轨迹。
-- 后训练：多任务 SFT → Reasoning RL → Agentic RL → General RL → 在策略跨阶段蒸馏；异步 Agent RL 是报告最独特的部分。
-- 评测：公开 ARC benchmark 与内部 CC-Bench-V2 并行。公开结果强，但 harness、context management、judge 和 benchmark 修订会显著改变分数。
-- 我的判断：GLM-5 是一份“模型 + 环境 + RL 基础设施”的报告，重点应放在 agent 工程闭环，而不是某个单榜名次。
+GLM-5 可沿四条链路阅读：
 
-### 模型与训练概览
+1. **注意力效率**：MLA 压低 KV cache，Muon Split 修复 MLA 配 Muon 的优化问题，DSA 再把长序列 attention 变为内容稀疏。
+2. **数据与长度**：27T 主预训练后，按 32K -> 128K -> 200K 做 1.55T mid-training，并显著增加 issue/PR、仓库和长文数据。
+3. **后训练能力闭环**：多任务 SFT 后分别做 Reasoning RL、异步 Agentic RL 和 General RL，最后用跨阶段在策略蒸馏修复能力遗忘。
+4. **环境和测量**：软件工程、终端、浏览、幻灯片不是几道提示词，而是带沙箱、测试器、judge 和上下文策略的完整实验系统。
 
-| 维度 | 公开信息 | 解读 |
-| --- | --- | --- |
-| 规模 | 744B 总参数；40B 激活；80 层；256 专家 | 通过 MoE 扩总容量，同时控制 token 级算力；减少层数以降低专家并行通信 |
-| 注意力 | MLA-256 + DSA；约 1.5-2 倍长序列 attention 计算降低 | DSA 是从稠密 MLA 后续转换，不是从零稀疏训练 |
-| 训练量 | Base 总计 28.5T token | 27T 主预训练；32K/128K/200K 中训共 1.55T |
-| Agent 数据 | 约 10M issue-PR 对；过滤后约 160B unique token；1 万+ 可验证环境 | 数据不仅是代码，还包括任务、变更、测试与执行反馈 |
-
-## 1. 模型架构
-
-### 1.1 MoE 规模与 MLA
-
-GLM-5 将专家数扩到 256，同时把层数降至 80，得到 744B 总参数、40B 激活参数。设计意图是扩大知识与技能容量，又避免过多层带来的 expert parallel 通信。【原文 PDF p.4】
-
-注意力底座是 MLA。团队发现普通 MLA 配 Muon 时弱于 GQA，于是对 Q/K/V 的每个 head 分开做 Newton-Schulz 正交化（Muon Split），并把 head dim 从 192 提高到 256、head 数减少三分之一，使训练参数量近似不变但降低 decode 点积开销。小模型消融显示性能大体追平 GQA。【原文 PDF p.4-5，Table 1】
-
-### 1.2 MTP 参数共享
-
-训练时使用 3 层 MTP，但共享参数，因此不会随预测步数线性增加参数与 KV。内部提示集上，在 4 个 speculative steps 下平均接受长度为 2.76，对照 DeepSeek-V3.2 为 2.55；这是内部数据，主要说明设计方向而非通用吞吐结论。【原文 PDF p.5，Table 2】
-
-### 1.3 DSA：先训练稠密模型，再转换稀疏注意力
-
-1. **稠密 MLA**：Base 与大部分 mid-training 使用稠密注意力建立能力
-2. **索引器预热**：1000 步；每步 14 条、每条 202,752 token；冻结主体
-3. **稀疏适配**：共同训练 20B token；索引器检索 top-k=2048
-4. **RL 固定索引**：RL 中使用 deterministic top-k，并默认冻结 indexer 保持稳定
-
-DSA 通过轻量 indexer 为每个 query 选最相关 token，再只对选中的 KV 做注意力。报告称长序列 attention 计算约减少 1.5-2 倍；20B token 的稀疏适配后，长上下文结果接近原 MLA 模型。【原文 PDF p.5-6】
-
-> **解读**
+> **先建立正确预期**
 >
-> 报告把 DSA 称为“lossless by construction”，更准确的理解是：它允许所有层按内容动态选 token，且充分联合训练后在所测 benchmark 上接近稠密基线；这不是数学上对任意输入零损失的保证。
+> GLM-5 的 SWE-bench 或 BrowseComp 分数不是“裸模型能力”。它们共同测量模型、提示、工具、环境镜像、上下文压缩、步数预算和判分器。报告的价值恰恰在于披露这些系统变量，而不是把它们隐藏成一个模型名。
 
-### 1.4 有价值的负结果
+## 1. 从输入到 Agent 行动：整体流程
 
-团队比较了固定滑窗、搜索得到的滑窗布局、GDN 与 SimpleGDN。固定交错 SWA 在 RULER@128K 上从 75.28 跌到 6.51；搜索布局与线性注意力虽改善，仍在细粒度检索上有明显差距。小型 GLM-4.7-Flash 的 DSA 联合训练 150B token 后，RULER@128K 仅比基线低 0.35。【原文 PDF p.6-8，Table 4-6】
+一次普通语言模型前向计算，大致经过：
 
-## 2. 预训练与数据构建
+1. token 经 embedding 进入 80 层 MoE Transformer。
+2. 每层的 MLA 将历史 K/V 压进低维 latent cache；训练和 prefill 时仍表现为多头读取。
+3. 转换为 DSA 后，indexer 为每个 query 从历史位置中选 top-2048，只在选中位置上做核心注意力。
+4. MoE router 从 256 个专家中选择少量专家，保持 744B 总容量、约 40B 激活参数。
+5. 三层共享参数的 MTP 辅助预测未来 token，并可在推理时提供 speculative draft。
+6. 自回归语言模型头输出下一 token 分布。
 
-### 2.1 总训练阶段
+在 Agent 场景中，这个 token 生成过程嵌入更长的闭环：
 
-1. **主预训练**：27T token；较早提高代码与推理权重
-2. **32K 中训**：1T token；长文档与工程上下文开始增强
-3. **128K 中训**：500B token；长上下文与 Agent 轨迹上采样
-4. **200K 中训**：50B token；加入 MRCR 类数据，强化超长多轮回忆
+```text
+用户任务 -> 模型思考/行动 -> 工具调用 -> 环境执行
+        -> 测试或搜索结果 -> 模型修正 -> ... -> 最终状态判分
+```
 
-四段合计 28.55T，报告以 28.5T 概括。应注意 DSA 的 20B 稀疏适配发生在 mid-training 末端，不能简单额外相加为独立数据预算。【原文 PDF p.3-4、p.8】
+训练的难点由此从“一个答案是否正确”变成“上百步轨迹中，哪些 token 导致了最终成功，并且怎样把环境失败与模型失败分开”。
 
-### 2.2 各数据域如何构建
+## 2. MoE 与 MLA：先把容量和 KV cache 控制住
 
-| 数据域 | 构建方式 | 重点 |
+### 2.1 744B/40B 的含义
+
+744B 是模型所有参数的总量，40B 是处理一个 token 时实际激活的参数量级。MoE 通过条件路由让不同 token 进入不同专家：总参数决定可容纳的知识和模式，激活参数更接近单 token 前向计算成本。
+
+GLM-5 有 80 层和 256 个专家。减少层数可以减少跨设备 expert parallel 的通信轮次；增加专家数则扩大总容量。这是宽度、深度和通信之间的工程权衡，不是“层越少越先进”。【原文 PDF p.4】
+
+### 2.2 MLA 压缩的是什么
+
+普通 MHA 为每个历史 token、每个 KV head 保存 key 和 value。MLA 先把 hidden state 下投影成一个较小的 KV latent `c_t`，缓存这个 latent；需要注意力时再上投影为各 head 的 K/V。
+
+<!-- formula-latex
+c_t=W_{DKV}h_t,\qquad k_{t,i}=W_{UK,i}c_t,\qquad v_{t,i}=W_{UV,i}c_t
+-->
+
+![MLA 将历史 K/V 压缩为共享 latent cache](assets/formulas/formula-001.png)
+
+若 64 个 query heads 各自保存完整 K/V，cache 很大；MLA 只保存共享 latent，decode 时用计算换显存。它不是把历史 token 数量变少，而是把**每个 token 的 KV 表示维度**压低。
+
+### 2.3 为什么普通 MLA + Muon 反而变差
+
+Muon 对二维权重矩阵的更新做近似正交化。若把所有 attention heads 的 Q/K/V up-projection 拼成一整个大矩阵统一正交化，不同 head 的更新尺度会互相耦合。GLM-5 的 Muon Split 先按 head 切开，再独立正交化，让每个 head 自己决定更新尺度。【原文 PDF p.4-5，Table 1】
+
+小模型消融中，普通 MLA + Muon 弱于 GQA-8；Muon Split 后追平。报告还观察到 attention logits 在预训练中保持稳定，无需额外 clipping。这个负结果很重要：一个在普通 Transformer 上有效的优化器配方，迁移到压缩注意力后不一定仍正确。
+
+### 2.4 MLA-256 为什么增大 head dim 反而更省 decode
+
+GLM-5 将 head dimension 从 192 增至 256，同时把 head 数减少约三分之一，使总投影参数和训练计算近似不变。decode 阶段需要对每个 head 做注意力点积，head 更少意味着 kernel 启动、索引和点积工作量下降。
+
+这里不是“维度越大越便宜”，而是用 `更少 heads x 更宽 head` 重排相同容量，使形状更适合目标硬件。原文明确指出 DeepSeek-V3 的 head 配置按 H800 roofline 选择，不能直接当作所有硬件的最优值。【原文 PDF p.4-5】
+
+## 3. DSA：怎样从稠密 MLA 转成内容稀疏注意力
+
+### 3.1 两级读取
+
+DSA 在 MLA 前增加轻量 indexer。对当前 query `q_t`，indexer 先给所有历史位置打分，取 top-2048；核心 attention 只计算这些位置。
+
+<!-- formula-latex
+\mathcal{I}_t=\operatorname{TopK}_{j<t}\,s(q_t,k_j),\qquad y_t=\sum_{j\in\mathcal{I}_t}\operatorname{softmax}_j(q_t^Tk_j)v_j
+-->
+
+![DSA 先索引 top-k 历史位置再做注意力](assets/formulas/formula-002.png)
+
+这像“先用便宜搜索召回候选，再用强模型重排/读取”。核心风险也是召回：正确证据若没进 top-k，后面的 attention 无法恢复。
+
+### 3.2 为什么不从第一天就稀疏训练
+
+GLM-5 先训练稠密 MLA，再分两步转换：
+
+| 阶段 | 主体参数 | indexer | 数据量 / 配置 | 目标 |
+| --- | --- | --- | --- | --- |
+| 稠密基座 | 正常训练 | 不使用 | 主预训练与大部分中训 | 先建立语言、知识、长文能力 |
+| indexer warmup | 冻结 | 单独训练 | 1000 步；每步 14 x 202,752 token；峰值 LR 5e-3 | 学会召回稠密注意力认为重要的位置 |
+| 联合稀疏适配 | 解冻并联合训练 | top-k=2048 | 20B token | 让 backbone 适应缺失的非 top-k 边 |
+| RL | 更新策略主体 | 默认冻结 | deterministic top-k | 避免采样与训练路由不一致 |
+
+报告称 DSA 将长序列 attention 计算降低约 1.5-2 倍，20B 联合适配后长上下文结果接近稠密模型。【原文 PDF p.5-8】
+
+### 3.3 “lossless”应怎样理解
+
+论文用 lossless 描述 DSA，不能解释成数学上对任意输入都与 dense attention 完全相等。更准确的说法是：indexer 由稠密模型迁移、所有层都能动态选位置、并经联合适配后，在作者所测任务上性能接近稠密基线。
+
+### 3.4 负结果说明了什么
+
+| 注意力替代 | RULER@128K | 说明 |
 | --- | --- | --- |
-| 网页 | 句向量 DCLM 分类器补捞高质量文本；World Knowledge 分类器从中低质量池挖长尾知识 | 不只做高分过滤，也主动回收被通用质量模型漏掉的知识 |
-| 代码 | 更新代码托管快照与代码网页；修 Software Heritage 元数据；更准的语言识别；低资源语言分类器 | 模糊去重后的 unique token 增加 28% |
-| 数学 / 科学 | 网页、书籍、论文；改进正文抽取和 PDF 解析；LLM 教育价值打分；长文档 chunk-aggregate | 主预训练阶段明确严格过滤合成、AI 生成与模板数据 |
-| 软件工程 | repo 文件 + commit diff + issue + PR + 相关源文件拼成长序列 | 约 10M issue-PR 对；过滤后约 160B unique token |
-| 长上下文 | 书籍、论文、文档的 PPL/去重/长度过滤；相似文本交错 packing；MRCR-like 合成 | 训练“跨远距离找信息”，而非只拉长序列 |
+| 稠密 baseline | 75.28 | 参照 |
+| 固定交错 SWA | 6.51 | 固定局部窗口几乎丢掉细粒度远程检索 |
+| 搜索得到的 SWA 布局 | 53.95 | 层布局改善，但仍不如按内容动态选 token |
+| GDN / SimpleGDN | 有改善但仍有差距 | 线性状态压缩并不自动保留所有检索型证据 |
 
-> **数据判断**
+这些结果提示：长上下文不只是“信息能传播到很远”，还要求模型在大量相似片段中精确选择某一个 token。固定窗口和单一递归状态可能足以做主题汇总，却不适合细粒度 needle retrieval。【原文 PDF p.6-8，Table 4-6】
+
+### 3.5 RL 中 deterministic top-k 为什么关键
+
+RL rollout 由推理引擎采样，梯度由训练引擎重算。如果两个引擎在得分非常接近时选出不同 top-k 历史位置，后续 token 概率就不再对应同一计算图，importance ratio 失真。
+
+存储每个 token 的 2048 个索引又太贵。因此 GLM-5 在 RL 中使用较慢但确定性的 `torch.topk`，并默认冻结 indexer。非确定 CUDA/TileLang top-k 在数步后造成性能骤降和 entropy collapse。【原文 PDF p.11-12】
+
+> **理解重点**
 >
-> GLM-5 的数据构建最鲜明之处，是把软件工程问题从“代码文本”提升为“仓库状态 + Issue/PR + 测试反馈”的序列任务。主预训练过滤 AI 合成数据，但 mid-training 与 Agent 后训练显式使用合成轨迹，两者不要混淆。
+> 这是“训练-推理一致性”比单次 kernel 速度更重要的典型案例。一个快 10% 的算子若改变 rollout 对应的概率分布，可能让整段 RL 信号失效。
 
-## 3. 后训练与 Agentic RL
+## 4. MTP：预测未来多个 token，服务训练与投机解码
 
-### 3.1 SFT：三类任务、三种思考控制
+GLM-5 训练 3 层 MTP，但三层共享参数，因此 draft 深度增加时不会线性增加参数和独立 KV cache。主模型仍做 next-token prediction，MTP 增加预测更远 token 的辅助目标。
 
-SFT 覆盖 General Chat、Reasoning、Coding &amp; Agent，最大上下文 202,752。思考支持 interleaved thinking（每次回答/工具前思考）、preserved thinking（编码 Agent 跨轮保留思考块）和 turn-level thinking（逐轮开关）。错误轨迹中的错误段被保留但 mask loss，让模型看到纠错上下文又不直接学习错误 action。【原文 PDF p.10-11】
+<!-- formula-latex
+\mathcal{L}=\mathcal{L}_{\rm next}+\lambda\sum_{d=2}^{4}\mathcal{L}_{t+d}
+-->
 
-### 3.2 Reasoning RL
+![GLM-5 主语言建模与三步 MTP 辅助目标](assets/formulas/formula-003.png)
 
-Reasoning RL 在数学、科学、代码、工具增强推理四域混合训练，整体配比近似平衡。算法以 GRPO 为主，引入 IcePop 处理训练引擎与推理引擎的分布偏差；group size=32、batch size=32。题目经难度过滤，重点保留 GLM-4.7 很少答对但更强教师可解的问题。【原文 PDF p.11-12】
+推理时 MTP 可连续提出多个候选 token，主模型一次验证；接受越多，平均 decode 成本越低。内部 prompt 集、4 speculative steps 下，平均接受长度 2.76，对照 DeepSeek-V3.2 为 2.55。它只说明该内部配置的接受率，不等价于端到端跨系统吞吐提升。【原文 PDF p.5，Table 2】
 
-### 3.3 异步 Agentic RL
+## 5. 预训练数据：为何 Agent 能力在 RL 前就开始形成
 
-长轨迹的最大问题是尾部延迟：同步 RL 会等最慢 rollout，GPU 大量空转。GLM-5 将训练与推理解耦，中央 Multi-Task Rollout Orchestrator 管理不同任务微服务，支持 1000+ 并发 rollout。TITO gateway 直接保存 inference 产生的 token IDs，避免文本解码后再分词造成 action/reward 错位。【原文 PDF p.12、p.15-16】
+### 5.1 总体阶段
 
-异步产生 off-policy 偏差。报告用 rollout log-prob 直接做双边重要性筛选，区间外 token 不参与梯度；过旧轨迹按模型版本丢弃；环境崩溃样本从组中去除；同一 rollout 通过 consistent hashing 固定到同一 DP rank 以复用 KV。【原文 PDF p.16-17】
+| 阶段 | token | 最大长度 | 数据重点 |
+| --- | --- | --- | --- |
+| 主预训练 | 27T | 主要为短/中上下文 | Web、代码、数学、科学、多语种；较早提高代码与推理权重 |
+| 32K mid-training | 1T | 32K | 长文、工程上下文、仓库数据 |
+| 128K mid-training | 500B | 128K | 长文与 Agent 轨迹上采样 |
+| 200K mid-training | 50B | 200K | 更长文档和少量 MRCR 类合成任务 |
 
-### 3.4 General RL 与跨阶段蒸馏
+合计 28.5T token。长度课程不仅改变 position range，也逐步改变样本结构和任务密度。【原文 PDF p.8-10】
 
-General RL 同时优化基础正确性、情绪智能和任务特定质量，奖励混合规则、ORM 与 GRM，并用专家人工回答作为风格锚点。最后把 SFT、Reasoning RL、General RL 等阶段 checkpoint 作为教师，以 batch 1024、group size 1 做在策略跨阶段蒸馏，恢复被顺序 RL 覆盖的能力。【原文 PDF p.13-14】
+### 5.2 Web：质量分类不应消灭长尾知识
 
-## 4. 可验证环境如何构建
+GLM-5 在原分类器外增加基于 sentence embedding 的 DCLM classifier，召回常规规则遗漏的高质量网页。另训练 World Knowledge classifier：用 Wikipedia 条目和 LLM 标签识别“页面整体不够精致但包含稀有事实”的内容。【原文 PDF p.8-9】
 
-| 环境 | 数据 / 构造 | 奖励与难点 |
+这处理了一个常见矛盾：只保留写作整齐、结构完整的网页，会把论坛、档案和专业小站中的长尾知识一起删掉。分类器需要同时预测“文本质量”和“知识价值”，而不是单一美观分。
+
+### 5.3 Code：从代码文件转向工程关系
+
+- 更新主要代码托管平台快照和含代码网页，模糊去重后的 unique tokens 增长 28%。
+- 修正 Software Heritage 文件元数据对齐和语言分类。
+- mid-training 引入约 10M issue-PR 对，经过过滤得到约 160B unique token。
+
+issue-PR 比单文件代码更接近软件工程监督：输入含 bug 描述、讨论和仓库状态，输出含跨文件 patch、测试与解释。它把“需求 -> 定位 -> 修改 -> 验证”的因果链提前放进预训练/中训，而不是完全等到 RL 再学。【原文 PDF p.8-9】
+
+### 5.4 数学、科学与长文数据
+
+数学/科学数据来自网页、书籍、论文，并用 LLM 教育价值评分和 chunk 聚合决定整篇保留。长上下文同时包含自然长文和合成任务；MRCR 类数据只占较小比例，避免模型只学会固定 needle 模式。
+
+报告明确说主预训练严格排除 synthetic、AI-generated 和 template-generated 数据；但中训与后训练会使用合成数据。这一边界很重要：不能概括成“GLM-5 完全不用合成数据”。【原文 PDF p.8-10】
+
+### 5.5 损失函数与 packing
+
+预训练仍是自回归 next-token 交叉熵：
+
+<!-- formula-latex
+\mathcal{L}_{\rm NTP}=-\sum_{t=1}^{T}\log p_\theta(x_t\mid x_{<t})
+-->
+
+![GLM-5 预训练主体的 next-token 交叉熵](assets/formulas/formula-004.png)
+
+不同文档可被 packing 到同一长序列，但需要样本级 attention mask，防止模型把不相关文档当成自然连续上下文。报告公开了数据方向和总量，没有给每一域比例、全部数据源、许可证分布和完整去污染清单，因此无法从论文复现数据配方。
+
+## 6. SFT：先教会格式、思考方式与工具轨迹
+
+### 6.1 三大数据类
+
+SFT 覆盖 general chat、reasoning、coding/agent，最大序列长 202,752。其目标不是直接把模型训练成最高分策略，而是建立可进入 RL 的初始行为分布：会遵循指令、输出可解析工具调用、在环境反馈后继续、并生成可被 verifier 判定的答案。【原文 PDF p.10-11】
+
+### 6.2 三种 thinking 语义
+
+| 模式 | 历史思考如何处理 | 适用场景 |
 | --- | --- | --- |
-| SWE | 真实 Issue-PR；RepoLaunch 自动建环境、测试命令、F2P/P2P 解析；1 万+ 环境、9 种语言 | 单元测试给可验证奖励；环境安装稳定性本身是瓶颈 |
-| Terminal | 真实种子与网页代码语料；LLM 生成 Harbor 任务并自验证；数千环境 | Docker 构建准确率超过 90%；需防 shortcut |
-| Search | 200 万+ 高信息网页构成 Web Knowledge Graph，多跳问题三阶段过滤 | 答案唯一性、证据一致性与 judge 偏差控制 |
-| Slides | HTML 生成；静态属性、运行时几何、视觉感知三级奖励 | 硬截断和填空白等 reward hacking 需要 renderer 堵漏洞 |
+| Interleaved thinking | 思考与工具调用交替出现 | 搜索、编码、终端等需要多次观察-行动 |
+| Preserved thinking | 先前 thinking block 在后续上下文保留 | 长 Agent 任务，减少重复恢复计划 |
+| Turn-level thinking | 新用户轮次重新思考，旧思考不持续 | 普通聊天，降低旧推理污染 |
 
-搜索 Agent 的推理能力还依赖 context management。keep-recent-k（k=5）把 BrowseComp 从 55.3% 提到 62.0%；再加超 32K 时 discard-all 的层级管理后达到 75.9。这个例子说明 agent 分数不只由模型权重决定。【原文 PDF p.19】
+若 SFT assistant 输出中的 thinking token 未被 mask，它们会像最终答案一样接受交叉熵监督。GLM-5 报告披露了模式和数据类别，但没有给出每个 batch 中三种模式的精确混合比例。
 
-## 5. 模型评测与证据审计
+### 6.3 错误轨迹为什么“保留但不监督”
 
-| 类别 | GLM-5 代表结果 | 关键协议 / 可比性 |
+Coding/Agent 数据从执行环境和 rejection sampling 得到。有些轨迹先做错、看到错误信息后修正。若整条删掉，模型学不到纠错；若对错误 action 也计算 SFT loss，又会强化错误。
+
+GLM-5 保留错误片段作为上下文，让后续 token 能看到“做错 -> 报错 -> 修正”的因果过程，但对错误片段做 loss mask，只监督被认可的后续行动。【原文 PDF p.10-11】
+
+## 7. Reasoning RL：标准 GRPO 加了什么
+
+### 7.1 数据与奖励
+
+Reasoning RL 混合四域，并大致保持均衡：
+
+- 数学、科学：开源数据 + 外部标注合作；选择 GLM-4.7 很少做对、但更强教师能解的题。
+- 代码：Codeforces、TACO、SYNTHETIC-2-RL，以及内部科学计算问题。
+- TIR：更难的数学/科学题，加上明确需要外部工具的 STEM 题。
+- 奖励：按域使用 judge 或执行系统，主体为 binary outcome reward。
+
+难度筛选很关键：太容易时一组回答几乎全为 1，组内 advantage 接近 0；太难时全为 0，也没有排序信号。最有效的题通常位于当前策略的能力边界附近。【原文 PDF p.11-12】
+
+### 7.2 GRPO 基本信号
+
+同一问题采样 32 个回答，以组内 reward 均值和标准差构造优势：
+
+<!-- formula-latex
+\hat A_i=\frac{R_i-\operatorname{mean}(R_1,\ldots,R_G)}{\operatorname{std}(R_1,\ldots,R_G)+\epsilon}
+-->
+
+![GRPO 的组内标准化优势](assets/formulas/formula-005.png)
+
+高于组平均的轨迹被提高概率，低于组平均的轨迹被降低概率。GLM-5 group size=32、batch size=32，全程 on-policy；PPO clipping 下界/上界分别为 0.2/0.28，未加入 KL 正则。【原文 PDF p.11-12，Equation 1】
+
+### 7.3 IcePop 处理哪种不一致
+
+GLM-5 区分：
+
+- `pi_infer_old`：推理引擎实际采样轨迹的分布。
+- `pi_train_old`：训练引擎重算旧策略概率时得到的分布。
+- `pi_train_theta`：当前待更新策略。
+
+量化、kernel、attention 模式或数值实现会让前两者略有不同。IcePop 先计算训练-推理 mismatch ratio `rho`；若偏离 `[1/beta, beta]` 太多，就把该 token 梯度置零，否则乘以 `rho` 修正。GLM-5 设 beta=2。【原文 PDF p.11-12】
+
+<!-- formula-latex
+\rho_{i,t}=\frac{\pi^{\rm train}_{\theta_{old}}(y_{i,t})}{\pi^{\rm infer}_{\theta_{old}}(y_{i,t})},\qquad \operatorname{pop}(\rho)=\rho\,\mathbf{1}\{1/\beta\leq\rho\leq\beta\}
+-->
+
+![IcePop 的训练-推理概率比与越界过滤](assets/formulas/formula-006.png)
+
+因此答案是：它以 GRPO 为 backbone，但不是“未改动的标准 GRPO”。重要变化包括 IcePop、去掉 KL、非对称 PPO clipping、确定性 DSA top-k，以及论文公开的具体 group/batch 配置。
+
+## 8. Agentic RL：为什么必须异步
+
+### 8.1 同步 RL 的空等问题
+
+一个数学回答可能数秒结束，一个 SWE 任务可能执行测试、安装依赖并重试几十分钟。同步 batch 必须等最慢轨迹，训练 GPU 大量空闲。GLM-5 将 rollout inference 与 learner 解耦，由 Multi-Task Rollout Orchestrator 持续派发任务，支持 1000+ concurrent rollouts；learner 收到足够片段就更新。【原文 PDF p.12、p.15-17】
+
+异步提高利用率，却引入 off-policy：轨迹开始时的模型可能比 learner 当前权重旧多个版本。
+
+### 8.2 TITO：为什么不能把文本重新 tokenize
+
+Text-in-text-out 只保存最终字符串，训练时再 tokenize。流式截断、特殊工具 token、空格归一化或 tokenizer 边界可能导致重编码 token 与实际采样 token 不同，原 rollout log-prob 无法逐 token 对齐。
+
+TITO gateway 直接保存推理引擎产生的 token IDs、边界、log-prob 和元数据。learner 优化的 action 与环境真正执行的 action 完全对应。【原文 PDF p.16-17】
+
+### 8.3 Direct Double-sided Importance Sampling
+
+当前策略与 rollout 策略的 token 概率比为：
+
+<!-- formula-latex
+r_t=\exp\!\left(\log\pi_\theta(a_t\mid s_t)-\log\pi_{\rm rollout}(a_t\mid s_t)\right)
+-->
+
+![异步 Agent RL 的直接重要性比](assets/formulas/formula-007.png)
+
+若 `r_t` 位于 `[1-epsilon_l, 1+epsilon_h]`，保留修正；超出区间则该 token 不产生梯度。称 double-sided 是因为过小和过大都过滤。它直接复用 rollout log-prob，不必保存每个历史 checkpoint。【原文 PDF p.16-17，Equation 3-5】
+
+这种方法接受一定 off-policy 偏差以换取可部署性，不是严格无偏估计。GLM-5 还记录每条轨迹经历的模型版本；最旧版本落后当前超过阈值时整条丢弃。
+
+### 8.4 环境故障怎样不污染 reward
+
+沙箱崩溃、依赖源超时、网页失效不应算模型失败。系统记录失败原因并排除环境崩溃样本。GRPO 组被删掉一部分后：若有效样本超过一半，用有效样本补齐；否则丢弃整组。【原文 PDF p.17】
+
+### 8.5 三类 Agent 环境
+
+| 环境 | 规模 / 构建 | verifier | 学到的能力 |
+| --- | --- | --- | --- |
+| SWE | 10K+ 真实环境，9 种语言；RepoLaunch 自动构建 | F2P/P2P 测试、隐藏测试 | 仓库探索、跨文件修改、回归修复 |
+| Terminal | 数千任务，Docker 构建成功率 >90% | 最终文件/进程/命令状态 | 系统操作、依赖安装、诊断 |
+| Web knowledge graph | 2M+ 高信息页面，三阶段难度构造 | 答案与证据 judge | 多跳检索、来源整合、上下文管理 |
+
+环境数量不是最终质量保证。真正重要的是镜像可复现、测试覆盖、失败归因和难度分布。【原文 PDF p.17-20】
+
+## 9. General RL 与跨阶段蒸馏
+
+### 9.1 General RL 不只优化“更像人”
+
+目标分为三层：基础正确性（事实、逻辑、指令）、情商/体验（自然、同理、洞察）和任务专属质量（写作、翻译、角色等）。奖励混合规则、ORM 与 GRM：
+
+| 奖励 | 长处 | 弱点 |
 | --- | --- | --- |
-| 推理 / 长上下文 | HLE 30.5；HLE+Tools 50.4；LongBench v2 64.5 | HLE 用 GPT-5.2 medium judge；推理输出上限 131,072，HLE 工具版 202,752 |
-| 代码 | SWE Verified 77.8；SWE Multilingual 73.3；TerminalBench 56.2 / verified 60.7 | OpenHands、Terminus-2、Claude Code 等 harness 不同；修订歧义任务会改变分数 |
-| Agent | BrowseComp 62.0 / context manage 75.9；MCP-Atlas 67.8；GDPval-AA 1409 | 上下文管理对 BrowseComp 贡献 13.9 点；MCP-Atlas judge 为 Gemini 3 Pro |
-| 内部 CC-Bench-V2 | Backend 25.8；Repo Exploration 65.6；React CSR 71.0 | 前端用 Claude Sonnet 4.5 + Playwright 作 Agent-as-Judge；内部任务未完全开放 |
+| 规则 | 精确、低成本、可解释 | 只能覆盖可形式化属性 |
+| ORM | 快、方差低 | 易学到表面模式并 reward hack |
+| GRM | 能按 rubric 生成多维判断 | 成本高、方差和 judge 偏见更大 |
 
-公开 ARC 结果集中于原文 Table 7。【原文 PDF p.22-24】CC-Bench-V2 先 build，再由 GUI judge 逐 checklist 交互；130 个检查项上与人类判断一致率 94%，8 个模型排序的 Spearman 相关 85.7%。这提高了 judge 可信度，但仍不能替代开放任务与复测。【原文 PDF p.25-27】
+人类专家回答被作为风格锚点，避免模型只从模型生成文本中自循环，变得冗长、公式化。【原文 PDF p.12-13】
 
-### 5.1 报告自己暴露的短板
+### 9.2 为什么最后还要跨阶段蒸馏
 
-- CC-Bench-V2 中 React/Vue 的 check-item 完成率已接近或超过 Opus 4.5，但整实例 ISR 仍明显落后，说明局部规格满足不等于端到端完成。
-- 多步 chained tasks 中 GLM-5 为 52.3，Opus 4.5 为 61.6；错误会沿任务链复合。
-- SWE-rebench 2026-01 上 GLM-5 resolved 42.1%，低于 Opus 4.6 的 52.9% 和 GPT-5.2 xhigh 的 51.7%。
-- 内部翻译、对话、工具 badcase 等套件贴近产品，但 judge 与数据不完全公开。
+顺序做 Reasoning RL、Agent RL、General RL 时，后一个阶段可能覆盖前一阶段能力。GLM-5 把此前 SFT、Reasoning RL、General RL 的最终 checkpoint 当教师；prompt 从各教师原 RL 数据集按比例混合，让当前学生在自己的轨迹上恢复早期能力。
 
-## 6. 其他重点与最终判断
+教师优势由教师与学生在已采样 token 上的 log-prob 差给出，并 stop-gradient：
 
-### 6.1 全栈适配与推理工程
+<!-- formula-latex
+\hat A_{i,t}=\operatorname{sg}\!\left[\log\pi_{\rm teacher}(y_{i,t})-\log\pi_\theta(y_{i,t})\right]
+-->
 
-报告强调从 kernel 到推理框架适配七类中国芯片，并在 Ascend 上实现 Lightning Indexer、Sparse Flash Attention、MLAPO 等融合算子。SFT 阶段做 INT4 QAT；rollout 使用 FP8、MTP 与 prefill-decode 分离，目标是减少长轨迹尾延迟而非只优化平均吞吐。【原文 PDF p.9-10、p.14-15、p.21-22】
+![跨阶段在策略蒸馏的教师优势](assets/formulas/formula-008.png)
 
-### 6.2 需要继续追问
+此时无需同题多采样估计组内优势，所以 group size=1、batch size=1024。与完整词表 KL 不同，它使用采样 token 上的稠密 log-ratio 信号；教师 logits 由 inference engine 获取。【原文 PDF p.13-14，Equation 2】
 
-- 28.5T 的细粒度域比例、数据许可证、去污染与 benchmark overlap 没有完整披露。
-- 异步 RL 的有效 off-policy 程度、丢弃率、样本效率和与同步 RL 的对照仍缺少量化。
-- DSA 的“近似无损”证据主要来自指定长上下文 benchmark，需更多领域与 adversarial retrieval 测试。
-- 真实 agent 横比应固定 harness、工具、token/step 预算、context management 与 judge。
+## 10. 模型评测：从能力面到实验协议
+
+### 10.1 评测矩阵
+
+| 能力面 | 代表 benchmark | 任务性质 | 关键控制变量 |
+| --- | --- | --- | --- |
+| 知识/科学 | HLE、GPQA | 高难事实与科学推理 | 是否允许工具、输出预算、judge |
+| 数学 | AIME、HMMT | 可验证竞赛题 | pass@k、采样温度、答案解析 |
+| 长上下文 | LongBench、RULER | 长文理解与精确检索 | 长度分桶、位置分布、是否压缩 |
+| 软件工程 | SWE-bench、SWE-rebench、Multi-SWE | 真实仓库 issue 修复 | harness、镜像、步数、测试 |
+| 终端 | TerminalBench | 系统环境操作 | 环境版本、超时、权限 |
+| 浏览 | BrowseComp | 多跳开放网页研究 | 搜索源、上下文管理、网页时间 |
+| 前后端工程 | CC-Bench-V2 | 从需求构建应用 | Playwright/judge、隐藏测试 |
+
+GLM-5 主表报告 HLE 30.5、HLE with tools 50.4，AIME 2026 92.7，HMMT Feb/Nov 97.9/96.9，LongBench v2 64.5，SWE-bench Verified 77.8，Multi-SWE 73.3，TerminalBench 2.0 为 56.2（verified 60.7），BrowseComp 62.0；不能脱离各栏 harness 注释横比。【原文 PDF p.22-24，Table 7】
+
+### 10.2 数学与科学案例
+
+自拟 AIME 类案例：“正整数 n 满足某同余与范围条件，求所有 n 之和。”输入只有题目，输出短数值，verifier 可精确判定。它主要测长推导能否落到正确答案，但最终答案对不代表每一步都可靠。
+
+自拟 HLE 类案例：“根据一段前沿材料科学实验描述，判断异常谱峰最可能来自哪种机制并说明证据。”这类题可能需要跨域知识、解释和工具，judge 口径比数学答案更复杂。
+
+### 10.3 SWE 与 Terminal 案例
+
+自拟 SWE 任务：给定一个 Python 仓库和 issue“分页 API 在空结果时返回 500”，模型要搜索调用链、写 patch、补测试并执行；只有隐藏测试全过才成功。它同时测代码理解、计划、工具使用和错误恢复。
+
+自拟 Terminal 任务：在 Docker 内修复因 OpenSSL 版本不兼容导致的构建失败，并保留最小变更。最终状态可验证，但网络超时或镜像损坏必须从模型错误中剥离。
+
+### 10.4 BrowseComp 与上下文管理消融
+
+浏览任务的难点不仅是搜索，还在于几百页结果怎样进入有限上下文。GLM-5 报告：只保留最近 5 次工具结果，分数由 55.3 升到 62.0；采用层级化管理、在 32K 阈值后丢弃/压缩旧内容，升至 75.9。【原文 PDF p.19-20】
+
+这不是模型权重变化，而是 Agent memory policy 的变化。它证明产品成绩可以主要来自 harness，所以技术报告必须把 context management 写进评测配置。
+
+### 10.5 CC-Bench-V2 如何设计
+
+- 前端：根据自然语言构建页面，再由 Playwright 与视觉/功能 judge 检查。
+- 后端：85 个任务、6 种语言；每题有 5-10 个人工编写测试，要求全部通过。
+- Repo exploration：目标信息至少位于 3 层目录深处，需求用业务语言表达，避免直接提示文件名。
+- Chained PR：连续完成多个相关改动，测长期状态维护。
+
+作者对 130 个样本做人类复核，judge agreement 为 94%；8 个模型上的 Spearman 相关为 85.7%。这比只声明“LLM-as-a-judge”更有说服力，但数据仍为内部构造，需要外部复现。【原文 PDF p.24-27，Table 8，Figure 10】
+
+### 10.6 新鲜度与污染：SWE-rebench
+
+SWE-rebench 使用 2026 年 1 月的新 issue，降低被预训练见过的概率。GLM-5 报告得分 42.1。新鲜 benchmark 更能测泛化，但难度、仓库语言、issue 类型与旧 SWE-bench 不同，不能只用绝对分数判断退步。【原文 PDF p.27】
+
+## 11. 证据边界与最终判断
+
+### 11.1 披露较强的部分
+
+- 模型规模、MLA/DSA/MTP 设计和 DSA 转换阶段有明确配置。
+- Reasoning RL 给出 group、batch、clipping、IcePop 和无 KL 等关键超参数。
+- Agent RL 披露 TITO、importance ratio、过旧轨迹与环境失败处理。
+- CC-Bench-V2 给出部分人类一致性验证。
+
+### 11.2 仍无法复现的部分
+
+- 28.5T 数据的完整来源、比例、许可证与去污染清单。
+- 各 SFT/RL 阶段的样本量、训练 token、总算力和完整 reward prompt。
+- 内部环境、隐藏测试、Browse 上下文策略与 CC-Bench 全量数据。
+- 架构、数据、环境、RL 各自对最终 Agent 提升的完整大模型消融。
+
+### 11.3 最值得继续追问的问题
+
+- DSA indexer 的 recall@2048 随长度、语言和仓库任务怎样变化？
+- deterministic top-k 的速度损失能否通过确定性 fused kernel 消除？
+- 异步 RL 的 stale threshold、有效样本率和 off-policy 偏差有多大？
+- 10K+ 环境中有多少能长期重建，测试覆盖和难度怎样分布？
+- 跨阶段蒸馏恢复旧能力时，是否压制了最新阶段的探索策略？
 
 > **最终判断**
 >
-> GLM-5 最值得读的是 Agentic RL 与环境构建章节：它清楚展示旗舰模型能力已经从“回答题目”转向“在持续变化的系统里完成任务”。若要复现，最难的不会是某个 RL 公式，而是可验证环境、长尾调度、token 对齐与故障治理。
+> GLM-5 最值得学习的不是某个注意力缩写，而是“Agent 能力怎样形成闭环”：预训练数据含工程关系，SFT 教格式和纠错，Reasoning RL 建立可验证推理，异步 Agent RL 把模型放进真实环境，General RL 修正使用体验，最后蒸馏修复顺序训练的遗忘。它是一份模型报告，也是一份关于环境、系统与测量如何共同决定 Agent 上限的报告。
 
 ---
 
-如发现原文页码、指标口径或机制解释存在问题，请按仓库的贡献指南提交 Issue 或 Pull Request。
+如发现原文页码、指标口径或机制解释存在问题，请按仓库贡献指南提交 Issue 或 Pull Request。
