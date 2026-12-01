@@ -1,0 +1,44 @@
+<svg viewBox="0 0 680 480" width="680" height="480" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>DeltaNet 的关联记忆状态 S</title>
+<desc>S 以 V 为内容、以 K 为地址；当前 key 乘 S 取回旧值 v_old；I 减 βkk 转置是秩一衰减而非标准 Householder 反射。</desc>
+<g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+<text x="40" y="28" font-size="14" font-weight="500" fill="#2C2C2A">DeltaNet 的状态 S：以 V 为内容、K 为地址的关联记忆</text>
+<text x="40" y="48" font-size="11" fill="#5F5E5A">本节约定 S ∈ R^(d_v×d_k)，写入 v kᵀ，读取 S q</text>
+
+<text x="40" y="76" font-size="12" font-weight="500" fill="#5F5E5A">① 写入：每个 (k, v) 对贡献一个外积</text>
+<rect x="40" y="86" width="190" height="58" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="52" y="107" font-size="11" font-family="monospace" fill="#2C2C2A">k₁=[1,0]  v₁=[3,4]</text>
+<text x="52" y="128" font-size="11" font-family="monospace" fill="#5F5E5A">v₁k₁ᵀ=[[3,0],[4,0]]</text>
+<rect x="40" y="152" width="190" height="58" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="52" y="173" font-size="11" font-family="monospace" fill="#2C2C2A">k₂=[0,1]  v₂=[5,6]</text>
+<text x="52" y="194" font-size="11" font-family="monospace" fill="#5F5E5A">v₂k₂ᵀ=[[0,5],[0,6]]</text>
+<text x="243" y="150" font-size="16" text-anchor="middle" fill="#5F5E5A">+</text>
+<rect x="270" y="110" width="180" height="80" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text x="282" y="132" font-size="12" font-weight="500" fill="#2C2C2A">S = Σᵢ vᵢ kᵢᵀ</text>
+<text x="282" y="153" font-size="11" font-family="monospace" fill="#2C2C2A">[[3,5],[4,6]]</text>
+<text x="282" y="174" font-size="11" fill="#5F5E5A">行=value 维，列=key 维</text>
+<text x="463" y="150" font-size="16" text-anchor="middle" fill="#5F5E5A">→</text>
+<rect x="485" y="110" width="155" height="80" rx="8" fill="#FAEEDA" stroke="#BA7517" stroke-width="0.5"/>
+<text x="497" y="132" font-size="12" font-weight="500" fill="#2C2C2A">② 读取 v_old</text>
+<text x="497" y="153" font-size="11" font-family="monospace" fill="#2C2C2A">k_t=[1,0]</text>
+<text x="497" y="174" font-size="11" font-family="monospace" fill="#5F5E5A">S k_t=[3,4]=v₁</text>
+
+<text x="40" y="246" font-size="12" font-weight="500" fill="#5F5E5A">③ v_old 展开：按 key 相似度取回旧值（软检索）</text>
+<rect x="40" y="256" width="600" height="60" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/>
+<text x="52" y="279" font-size="12" font-family="monospace" fill="#2C2C2A">S_{t-1} k_t = (Σ_{i&lt;t} v_i k_iᵀ) k_t = Σ_{i&lt;t} v_i (k_iᵀ k_t)</text>
+<text x="52" y="302" font-size="11" fill="#5F5E5A">k 归一化后 k_iᵀk_t 是余弦相似度；k_t=[0.8,0.6] → S k_t=[5.4,6.8]（v₁、v₂ 软混合）</text>
+
+<text x="40" y="344" font-size="12" font-weight="500" fill="#5F5E5A">④ 转移矩阵 I - βkkᵀ：像橡皮擦，只擦 key 方向</text>
+<rect x="40" y="354" width="290" height="90" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="52" y="376" font-size="11" fill="#2C2C2A">把任意向量拆成两部分：</text>
+<text x="52" y="396" font-size="11" font-family="monospace" fill="#2C2C2A">x = 其他方向 + key 方向</text>
+<text x="52" y="416" font-size="11" fill="#5F5E5A">擦完只剩：其他方向 + (1-β)×key 方向</text>
+<text x="52" y="434" font-size="11" fill="#5F5E5A">β 越大擦得越干净，其他方向不动</text>
+<rect x="350" y="354" width="290" height="90" rx="8" fill="#FAEEDA" stroke="#BA7517" stroke-width="0.5"/>
+<text x="362" y="376" font-size="11" fill="#2C2C2A">β=1：key 方向彻底擦掉</text>
+<text x="362" y="398" font-size="11" fill="#5F5E5A">β=2：才是数学里的「镜像反射」</text>
+<text x="362" y="420" font-size="11" fill="#5F5E5A">论文叫它「广义 Householder」：</text>
+<text x="362" y="438" font-size="11" fill="#5F5E5A">借个名字，方便快速并行训练</text>
+<text x="40" y="464" font-size="11" fill="#5F5E5A">它不是另一个公式，就是 DeltaNet 更新式里乘在旧记忆 S 前面的那个矩阵。</text>
+</g>
+</svg>

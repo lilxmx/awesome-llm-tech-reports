@@ -1,0 +1,39 @@
+<svg viewBox="0 0 680 410" width="680" height="410" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>四种状态更新规则的对比</title>
+<desc>累加线性注意力、Mamba2、DeltaNet 与 GDN/KDA 的状态更新公式及各自特点对照。</desc>
+<g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+<text x="40" y="30" font-size="14" font-weight="500" fill="#2C2C2A">状态更新规则的演进：差别在「怎么衰减、怎么写入」</text>
+<g>
+  <rect x="40" y="50" width="160" height="62" rx="8" fill="#F1EFE8" stroke="#888780" stroke-width="0.5"/>
+  <text x="120" y="81" font-size="13" font-weight="500" fill="#2C2C2A" text-anchor="middle" dominant-baseline="central">累加线性注意力</text>
+  <rect x="210" y="50" width="430" height="62" rx="8" fill="#FFFFFF" stroke="#B4B2A9" stroke-width="0.5"/>
+  <text x="228" y="75" font-size="13" fill="#185FA5" font-family="menlo, monospace">S_t = S_{t-1} + φ(k_t) v_t^T</text>
+  <text x="228" y="96" font-size="12" fill="#5F5E5A">只加不删：新旧信息互相干扰</text>
+</g>
+<g>
+  <rect x="40" y="124" width="160" height="62" rx="8" fill="#F1EFE8" stroke="#888780" stroke-width="0.5"/>
+  <text x="120" y="155" font-size="13" font-weight="500" fill="#2C2C2A" text-anchor="middle" dominant-baseline="central">Mamba2</text>
+  <rect x="210" y="124" width="430" height="62" rx="8" fill="#FFFFFF" stroke="#B4B2A9" stroke-width="0.5"/>
+  <text x="228" y="149" font-size="13" fill="#185FA5" font-family="menlo, monospace">S_t = α_t S_{t-1} + v_t k_t^T</text>
+  <text x="228" y="170" font-size="12" fill="#5F5E5A">统一衰减：忘掉一个就要全忘</text>
+</g>
+<g>
+  <rect x="40" y="198" width="160" height="62" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+  <text x="120" y="229" font-size="13" font-weight="500" fill="#042C53" text-anchor="middle" dominant-baseline="central">DeltaNet</text>
+  <rect x="210" y="198" width="430" height="62" rx="8" fill="#FFFFFF" stroke="#B4B2A9" stroke-width="0.5"/>
+  <text x="228" y="223" font-size="13" fill="#185FA5" font-family="menlo, monospace">S_t = S_{t-1}(I − β_t k_t k_t^T) + β_t v_t k_t^T</text>
+  <text x="228" y="244" font-size="12" fill="#5F5E5A">定向覆盖旧 key 的值（字典 put）</text>
+</g>
+<g>
+  <rect x="40" y="272" width="160" height="74" rx="8" fill="#B5D4F4" stroke="#185FA5" stroke-width="0.5"/>
+  <text x="120" y="300" font-size="13" font-weight="500" fill="#042C53" text-anchor="middle" dominant-baseline="central">GDN / KDA</text>
+  <text x="120" y="320" font-size="12" fill="#185FA5" text-anchor="middle" dominant-baseline="central">门控 + delta</text>
+  <rect x="210" y="272" width="430" height="74" rx="8" fill="#FFFFFF" stroke="#185FA5" stroke-width="0.5"/>
+  <text x="228" y="296" font-size="13" fill="#185FA5" font-family="menlo, monospace">GDN: S_t = S_{t-1}[α_t(I − β k k^T)] + β v k^T</text>
+  <text x="228" y="318" font-size="12" fill="#5F5E5A">KDA: 每通道 Diag(α_t)，GDN 是每头标量 α_t</text>
+  <text x="228" y="337" font-size="12" fill="#5F5E5A">α→0 快速清空，α→1 纯 delta</text>
+</g>
+<rect x="40" y="360" width="600" height="30" rx="8" fill="#F1EFE8" stroke="#888780" stroke-width="0.5"/>
+<text x="60" y="379" font-size="12" fill="#2C2C2A">共同点：固定大小状态、无 KV cache；门控负责遗忘，delta 负责定向写入。</text>
+</g>
+</svg>

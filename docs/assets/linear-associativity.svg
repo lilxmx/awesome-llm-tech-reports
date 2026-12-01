@@ -1,0 +1,49 @@
+<svg viewBox="0 0 680 388" width="680" height="388" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>结合律换顺序：同一个结果，两种乘法顺序</title>
+<desc>左侧 softmax 必须先算 L×L 大表再乘 V；右侧线性注意力先算 d×d 复用状态，所有 query 共享。</desc>
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+</defs>
+<g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+<text x="40" y="30" font-size="14" font-weight="500" fill="#2C2C2A">结合律换顺序：同一个结果，两种乘法顺序</text>
+
+<rect x="40" y="48" width="285" height="270" rx="12" fill="#FAEEDA" stroke="#BA7517" stroke-width="0.5"/>
+<text x="56" y="72" font-size="14" font-weight="500" fill="#2C2C2A">softmax 必走：先造 L×L 大表</text>
+<rect x="56" y="100" width="58" height="40" rx="8" fill="#FFFFFF" stroke="#BA7517" stroke-width="0.5"/>
+<text x="85" y="113" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#2C2C2A">Q</text>
+<text x="85" y="129" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">L×d</text>
+<text x="123" y="122" font-size="14" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">×</text>
+<rect x="140" y="100" width="58" height="40" rx="8" fill="#FFFFFF" stroke="#BA7517" stroke-width="0.5"/>
+<text x="169" y="113" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#2C2C2A">Kᵀ</text>
+<text x="169" y="129" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">d×L</text>
+<text x="209" y="122" font-size="14" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">=</text>
+<rect x="228" y="96" width="52" height="52" rx="4" fill="#FAC775" stroke="#BA7517" stroke-width="0.5"/>
+<path d="M228 109H280 M228 122H280 M228 135H280 M241 96V148 M254 96V148 M267 96V148" fill="none" stroke="#BA7517" stroke-width="0.5"/>
+<text x="56" y="170" font-size="12" fill="#5F5E5A">再逐行 softmax，然后才乘 V</text>
+<text x="56" y="200" font-size="13" font-family="monospace" fill="#2C2C2A">softmax(QKᵀ) · V</text>
+<text x="56" y="231" font-size="12" fill="#5F5E5A">L=1000、d=64 时大表有 100 万格</text>
+<text x="56" y="265" font-size="14" font-weight="500" fill="#854F0B">O(L²d) — 大表是瓶颈</text>
+
+<rect x="355" y="48" width="285" height="270" rx="12" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text x="371" y="72" font-size="14" font-weight="500" fill="#2C2C2A">线性注意力：先算 d×d 复用状态</text>
+<rect x="371" y="100" width="58" height="40" rx="8" fill="#FFFFFF" stroke="#0F6E56" stroke-width="0.5"/>
+<text x="400" y="113" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#2C2C2A">φ(K)ᵀ</text>
+<text x="400" y="129" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">d×L</text>
+<text x="438" y="122" font-size="14" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">×</text>
+<rect x="455" y="100" width="58" height="40" rx="8" fill="#FFFFFF" stroke="#0F6E56" stroke-width="0.5"/>
+<text x="484" y="113" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#2C2C2A">V</text>
+<text x="484" y="129" font-size="12" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">L×d</text>
+<text x="523" y="122" font-size="14" text-anchor="middle" dominant-baseline="central" fill="#5F5E5A">=</text>
+<rect x="545" y="103" width="39" height="39" rx="4" fill="#9FE1CB" stroke="#0F6E56" stroke-width="0.5"/>
+<path d="M545 116H584 M545 129H584 M558 103V142 M571 103V142" fill="none" stroke="#0F6E56" stroke-width="0.5"/>
+<text x="371" y="170" font-size="12" fill="#5F5E5A">所有 query 共享这一个小状态</text>
+<text x="371" y="200" font-size="13" font-family="monospace" fill="#2C2C2A">φ(Q) · (φ(K)ᵀV)</text>
+<text x="371" y="231" font-size="12" fill="#5F5E5A">同一组数字：状态只有 4096 格</text>
+<text x="371" y="265" font-size="14" font-weight="500" fill="#085041">O(Ld²) — 大表消失</text>
+
+<rect x="40" y="334" width="600" height="34" rx="8" fill="#F1EFE8"/>
+<text x="56" y="351" font-size="12" dominant-baseline="central" fill="#2C2C2A">关键：核函数把相似度拆成两个独立向量，才能把「先配对比」改成「先聚合成小状态」</text>
+</g>
+</svg>

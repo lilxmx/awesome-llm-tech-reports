@@ -1,0 +1,111 @@
+<svg viewBox="0 0 680 690" width="680" height="690" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>MHA MQA GQA MLA 的 Q K V 头共享对照</title>
+<desc>四行方案。每行左侧框是当前 token 的 Q 头，右侧框是每个历史 token 位置的 K/V 缓存，箭头表示哪些 Q 头读哪组 K/V。</desc>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+</defs>
+<text x="40" y="36" font-family="sans-serif" font-size="12" fill="#5F5E5A">蓝 = 当前 token 的 Q 头　绿 = 每个历史 token 位置的 K / V 缓存　箭头 = 哪些 Q 头读哪组 K/V</text>
+<text x="40" y="56" font-family="sans-serif" font-size="12" fill="#5F5E5A">右框只画一个代表性历史位置 j；每个历史位置 j &lt; t 都有同样这套 K/V</text>
+<rect x="32" y="80" width="616" height="125" rx="10" fill="#F1EFE8" stroke="#D3D1C7" stroke-width="0.5"/>
+<text x="44" y="130" font-family="sans-serif" font-size="14" font-weight="500" fill="#2C2C2A">MHA</text>
+<text x="44" y="150" font-family="sans-serif" font-size="11" fill="#5F5E5A">每头独立</text>
+<text x="44" y="172" font-family="sans-serif" font-size="11" fill="#5F5E5A">4 份 / 位置</text>
+<rect x="155" y="96" width="120" height="108" rx="8" fill="#FFFFFF" stroke="#B5D4F4" stroke-width="0.5"/>
+<text x="215" y="112" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#185FA5">当前 token t</text>
+<rect x="180" y="128" width="70" height="16" rx="4" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="215" y="136" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#185FA5">Q₁</text>
+<rect x="180" y="146" width="70" height="16" rx="4" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="215" y="154" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#185FA5">Q₂</text>
+<rect x="180" y="164" width="70" height="16" rx="4" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="215" y="172" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#185FA5">Q₃</text>
+<rect x="180" y="182" width="70" height="16" rx="4" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="215" y="190" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#185FA5">Q₄</text>
+<path d="M254 136L421 136M254 154L421 154M254 172L421 172M254 190L421 190" stroke="#888780" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="395" y="96" width="245" height="108" rx="8" fill="#FFFFFF" stroke="#9FE1CB" stroke-width="0.5"/>
+<text x="517" y="112" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#0F6E56">每个历史 token 位置 j 的 K/V</text>
+<rect x="425" y="128" width="54" height="16" rx="4" fill="#E1F5EE" stroke="#5DCAA5" stroke-width="0.5"/>
+<text x="452" y="136" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#0F6E56">K₁</text>
+<rect x="490" y="128" width="54" height="16" rx="4" fill="#E1F5EE" stroke="#5DCAA5" stroke-width="0.5"/>
+<text x="517" y="136" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#0F6E56">V₁</text>
+<rect x="425" y="146" width="54" height="16" rx="4" fill="#E1F5EE" stroke="#5DCAA5" stroke-width="0.5"/>
+<text x="452" y="154" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#0F6E56">K₂</text>
+<rect x="490" y="146" width="54" height="16" rx="4" fill="#E1F5EE" stroke="#5DCAA5" stroke-width="0.5"/>
+<text x="517" y="154" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#0F6E56">V₂</text>
+<rect x="425" y="164" width="54" height="16" rx="4" fill="#E1F5EE" stroke="#5DCAA5" stroke-width="0.5"/>
+<text x="452" y="172" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#0F6E56">K₃</text>
+<rect x="490" y="164" width="54" height="16" rx="4" fill="#E1F5EE" stroke="#5DCAA5" stroke-width="0.5"/>
+<text x="517" y="172" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#0F6E56">V₃</text>
+<rect x="425" y="182" width="54" height="16" rx="4" fill="#E1F5EE" stroke="#5DCAA5" stroke-width="0.5"/>
+<text x="452" y="190" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#0F6E56">K₄</text>
+<rect x="490" y="182" width="54" height="16" rx="4" fill="#E1F5EE" stroke="#5DCAA5" stroke-width="0.5"/>
+<text x="517" y="190" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#0F6E56">V₄</text>
+<rect x="32" y="217" width="616" height="125" rx="10" fill="#F1EFE8" stroke="#D3D1C7" stroke-width="0.5"/>
+<text x="44" y="267" font-family="sans-serif" font-size="14" font-weight="500" fill="#2C2C2A">MQA</text>
+<text x="44" y="287" font-family="sans-serif" font-size="11" fill="#5F5E5A">全部共享</text>
+<text x="44" y="309" font-family="sans-serif" font-size="11" fill="#5F5E5A">1 份 / 位置</text>
+<rect x="155" y="233" width="120" height="108" rx="8" fill="#FFFFFF" stroke="#B5D4F4" stroke-width="0.5"/>
+<text x="215" y="249" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#185FA5">当前 token t</text>
+<rect x="180" y="265" width="70" height="16" rx="4" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="215" y="273" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#185FA5">Q₁</text>
+<rect x="180" y="283" width="70" height="16" rx="4" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="215" y="291" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#185FA5">Q₂</text>
+<rect x="180" y="301" width="70" height="16" rx="4" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="215" y="309" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#185FA5">Q₃</text>
+<rect x="180" y="319" width="70" height="16" rx="4" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="215" y="327" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#185FA5">Q₄</text>
+<path d="M254 273L421 300M254 291L421 300M254 309L421 300M254 327L421 300" stroke="#888780" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="395" y="233" width="245" height="108" rx="8" fill="#FFFFFF" stroke="#9FE1CB" stroke-width="0.5"/>
+<text x="517" y="249" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#0F6E56">每个历史 token 位置 j 的 K/V</text>
+<rect x="425" y="292" width="54" height="16" rx="4" fill="#E1F5EE" stroke="#5DCAA5" stroke-width="0.5"/>
+<text x="452" y="300" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#0F6E56">K</text>
+<rect x="490" y="292" width="54" height="16" rx="4" fill="#E1F5EE" stroke="#5DCAA5" stroke-width="0.5"/>
+<text x="517" y="300" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#0F6E56">V</text>
+<rect x="32" y="354" width="616" height="125" rx="10" fill="#F1EFE8" stroke="#D3D1C7" stroke-width="0.5"/>
+<text x="44" y="404" font-family="sans-serif" font-size="14" font-weight="500" fill="#2C2C2A">GQA</text>
+<text x="44" y="424" font-family="sans-serif" font-size="11" fill="#5F5E5A">分组共享</text>
+<text x="44" y="446" font-family="sans-serif" font-size="11" fill="#5F5E5A">2 份 / 位置</text>
+<rect x="155" y="370" width="120" height="108" rx="8" fill="#FFFFFF" stroke="#B5D4F4" stroke-width="0.5"/>
+<text x="215" y="386" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#185FA5">当前 token t</text>
+<rect x="180" y="402" width="70" height="16" rx="4" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="215" y="410" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#185FA5">Q₁</text>
+<rect x="180" y="420" width="70" height="16" rx="4" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="215" y="428" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#185FA5">Q₂</text>
+<rect x="180" y="438" width="70" height="16" rx="4" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="215" y="446" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#185FA5">Q₃</text>
+<rect x="180" y="456" width="70" height="16" rx="4" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="215" y="464" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#185FA5">Q₄</text>
+<path d="M254 410L421 419M254 428L421 419M254 446L421 455M254 464L421 455" stroke="#888780" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="395" y="370" width="245" height="108" rx="8" fill="#FFFFFF" stroke="#9FE1CB" stroke-width="0.5"/>
+<text x="517" y="386" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#0F6E56">每个历史 token 位置 j 的 K/V</text>
+<rect x="425" y="411" width="54" height="16" rx="4" fill="#E1F5EE" stroke="#5DCAA5" stroke-width="0.5"/>
+<text x="452" y="419" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#0F6E56">K₁</text>
+<rect x="490" y="411" width="54" height="16" rx="4" fill="#E1F5EE" stroke="#5DCAA5" stroke-width="0.5"/>
+<text x="517" y="419" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#0F6E56">V₁</text>
+<rect x="425" y="447" width="54" height="16" rx="4" fill="#E1F5EE" stroke="#5DCAA5" stroke-width="0.5"/>
+<text x="452" y="455" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#0F6E56">K₂</text>
+<rect x="490" y="447" width="54" height="16" rx="4" fill="#E1F5EE" stroke="#5DCAA5" stroke-width="0.5"/>
+<text x="517" y="455" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#0F6E56">V₂</text>
+<rect x="32" y="491" width="616" height="125" rx="10" fill="#F1EFE8" stroke="#D3D1C7" stroke-width="0.5"/>
+<text x="44" y="541" font-family="sans-serif" font-size="14" font-weight="500" fill="#2C2C2A">MLA</text>
+<text x="44" y="561" font-family="sans-serif" font-size="11" fill="#5F5E5A">低秩压缩</text>
+<text x="44" y="583" font-family="sans-serif" font-size="11" fill="#5F5E5A">1 个向量 / 位置</text>
+<rect x="155" y="507" width="120" height="108" rx="8" fill="#FFFFFF" stroke="#B5D4F4" stroke-width="0.5"/>
+<text x="215" y="523" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#185FA5">当前 token t</text>
+<rect x="180" y="539" width="70" height="16" rx="4" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="215" y="547" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#185FA5">Q₁</text>
+<rect x="180" y="557" width="70" height="16" rx="4" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="215" y="565" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#185FA5">Q₂</text>
+<rect x="180" y="575" width="70" height="16" rx="4" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="215" y="583" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#185FA5">Q₃</text>
+<rect x="180" y="593" width="70" height="16" rx="4" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="215" y="601" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#185FA5">Q₄</text>
+<path d="M254 547L421 574M254 565L421 574M254 583L421 574M254 601L421 574" stroke="#888780" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="395" y="507" width="245" height="108" rx="8" fill="#FFFFFF" stroke="#9FE1CB" stroke-width="0.5"/>
+<text x="517" y="523" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#0F6E56">每个历史 token 位置 j 的缓存</text>
+<rect x="415" y="562" width="205" height="24" rx="5" fill="#E1F5EE" stroke="#5DCAA5" stroke-width="0.5"/>
+<text x="517" y="574" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="11" fill="#0F6E56">c → 上投影出 K / V</text>
+<rect x="40" y="632" width="600" height="34" rx="8" fill="#E1F5EE" stroke="#5DCAA5" stroke-width="0.5"/>
+<text x="340" y="649" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="12" fill="#0F6E56">Q 来自当前 token；K/V 来自历史 token。「1 / 2 / 4 份」= 每个历史位置的 K/V 组数，Q 仍读全部历史位置</text>
+</svg>

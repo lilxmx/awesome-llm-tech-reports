@@ -1,0 +1,37 @@
+<svg viewBox="0 0 680 300" width="680" height="300" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>降低 KV cache 成本的三条技术路线</title>
+<desc>从少存表示、少看历史、不存 KV 三个维度分类主流方法</desc>
+<rect x="40" y="50" width="186" height="230" rx="16" fill="#F1EFE8" stroke="#D3D1C7" stroke-width="0.5"/>
+<text x="133" y="80" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="500" fill="#2C2C2A">少存表示</text>
+<text x="133" y="100" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#5F5E5A">每个 token 存多少</text>
+<rect x="54" y="118" width="158" height="30" rx="8" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="133" y="133" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="13" fill="#2C2C2A">MQA / GQA</text>
+<rect x="54" y="156" width="158" height="30" rx="8" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="133" y="171" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="13" fill="#2C2C2A">MLA 低秩压缩</text>
+<rect x="54" y="194" width="158" height="30" rx="8" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="133" y="209" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="13" fill="#2C2C2A">KV 量化 FP8 / INT4</text>
+<rect x="54" y="232" width="158" height="30" rx="8" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="133" y="247" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="13" fill="#2C2C2A">跨层共享 CLA</text>
+<rect x="247" y="50" width="186" height="230" rx="16" fill="#F1EFE8" stroke="#D3D1C7" stroke-width="0.5"/>
+<text x="340" y="80" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="500" fill="#2C2C2A">少看历史</text>
+<text x="340" y="100" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#5F5E5A">保留多少 token</text>
+<rect x="261" y="118" width="158" height="30" rx="8" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="340" y="133" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="13" fill="#2C2C2A">滑动窗口注意力</text>
+<rect x="261" y="156" width="158" height="30" rx="8" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="340" y="171" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="13" fill="#2C2C2A">StreamingLLM</text>
+<rect x="261" y="194" width="158" height="30" rx="8" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="340" y="209" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="13" fill="#2C2C2A">DSA 内容稀疏</text>
+<rect x="261" y="232" width="158" height="30" rx="8" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="340" y="247" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="13" fill="#2C2C2A">H2O / SnapKV 淘汰</text>
+<rect x="454" y="50" width="186" height="230" rx="16" fill="#F1EFE8" stroke="#D3D1C7" stroke-width="0.5"/>
+<text x="547" y="80" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="500" fill="#2C2C2A">不存 KV</text>
+<text x="547" y="100" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#5F5E5A">换成固定状态</text>
+<rect x="468" y="118" width="158" height="30" rx="8" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="547" y="133" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="13" fill="#2C2C2A">线性注意力</text>
+<rect x="468" y="156" width="158" height="30" rx="8" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="547" y="171" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="13" fill="#2C2C2A">Gated DeltaNet</text>
+<rect x="468" y="194" width="158" height="30" rx="8" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="547" y="209" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="13" fill="#2C2C2A">Mamba / SSM</text>
+<rect x="468" y="232" width="158" height="30" rx="8" fill="#E6F1FB" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="547" y="247" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="13" fill="#2C2C2A">RWKV</text>
+</svg>

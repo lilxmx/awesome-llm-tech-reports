@@ -1,0 +1,59 @@
+<svg viewBox="0 0 680 464" width="680" height="464" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>DSA 闪电索引器的计算与训练流程</title>
+<desc>推理时当前 token 与历史 token 分别投影，索引器对全部历史位置打分，取 top-2048 后只在这些位置做核心注意力；训练分 warm-up 与 sparse 两阶段。</desc>
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+</defs>
+<g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+<text x="40" y="36" font-size="14" font-weight="500" fill="#2C2C2A">推理时：每层先廉价打分，再昂贵地注意力</text>
+<g>
+  <rect x="40" y="62" width="165" height="60" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+  <text x="122" y="84" font-size="14" font-weight="500" fill="#042C53" text-anchor="middle" dominant-baseline="central">当前 token h_t</text>
+  <text x="122" y="104" font-size="12" fill="#185FA5" text-anchor="middle" dominant-baseline="central">q^I, w^I 来自 h_t</text>
+</g>
+<g>
+  <rect x="40" y="146" width="165" height="60" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+  <text x="122" y="168" font-size="14" font-weight="500" fill="#042C53" text-anchor="middle" dominant-baseline="central">历史 token h_s</text>
+  <text x="122" y="188" font-size="12" fill="#185FA5" text-anchor="middle" dominant-baseline="central">k^I_s 来自 h_s</text>
+</g>
+<g>
+  <rect x="255" y="95" width="165" height="76" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+  <text x="337" y="120" font-size="14" font-weight="500" fill="#042C53" text-anchor="middle" dominant-baseline="central">闪电索引器</text>
+  <text x="337" y="141" font-size="12" fill="#185FA5" text-anchor="middle" dominant-baseline="central">小头数 · ReLU · FP8</text>
+  <text x="337" y="158" font-size="12" fill="#185FA5" text-anchor="middle" dominant-baseline="central">H^I / d^I 未披露</text>
+</g>
+<g>
+  <rect x="470" y="95" width="170" height="76" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+  <text x="555" y="120" font-size="14" font-weight="500" fill="#042C53" text-anchor="middle" dominant-baseline="central">分数 I_{t,s}</text>
+  <text x="555" y="141" font-size="12" fill="#185FA5" text-anchor="middle" dominant-baseline="central">每个历史位置一个</text>
+  <text x="555" y="158" font-size="12" fill="#185FA5" text-anchor="middle" dominant-baseline="central">s = 1 … t</text>
+</g>
+<path d="M205 92 L250 118" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M205 176 L250 146" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M420 133 L465 133" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M555 172 L555 230" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+<g>
+  <rect x="40" y="236" width="600" height="44" rx="8" fill="#F1EFE8" stroke="#888780" stroke-width="0.5"/>
+  <text x="340" y="258" font-size="13" fill="#2C2C2A" text-anchor="middle" dominant-baseline="central">对 L 个 query 各扫全部历史 s ≤ t → 约 L²/2 次打分，这就是 indexer 的 O(L²)</text>
+</g>
+<path d="M340 280 L340 304" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+<g>
+  <rect x="120" y="310" width="160" height="56" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+  <text x="200" y="330" font-size="14" font-weight="500" fill="#042C53" text-anchor="middle" dominant-baseline="central">Top-2048</text>
+  <text x="200" y="349" font-size="12" fill="#185FA5" text-anchor="middle" dominant-baseline="central">选出 k 个历史位置</text>
+</g>
+<g>
+  <rect x="390" y="310" width="230" height="56" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+  <text x="505" y="330" font-size="14" font-weight="500" fill="#042C53" text-anchor="middle" dominant-baseline="central">核心注意力：MLA 的 c_s</text>
+  <text x="505" y="349" font-size="12" fill="#185FA5" text-anchor="middle" dominant-baseline="central">复杂度降到 O(Lk)</text>
+</g>
+<path d="M280 338 L385 338" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+<g>
+  <rect x="40" y="392" width="600" height="52" rx="8" fill="#F1EFE8" stroke="#888780" stroke-width="0.5"/>
+  <text x="340" y="411" font-size="13" fill="#2C2C2A" text-anchor="middle" dominant-baseline="central">训练：warm-up 1000 步（冻结主干，KL 对齐稠密注意力）</text>
+  <text x="340" y="431" font-size="12" fill="#5F5E5A" text-anchor="middle" dominant-baseline="central">→ sparse 阶段 15000 步联合训练：indexer 只收 KL，主干只收 LM loss</text>
+</g>
+</g>
+</svg>
