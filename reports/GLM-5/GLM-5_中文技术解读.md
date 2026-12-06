@@ -117,42 +117,176 @@ GLM-5 先训练稠密 MLA，再分两步转换：
 
 报告称 DSA 将长序列 attention 计算降低约 1.5-2 倍，20B 联合适配后长上下文结果接近稠密模型。【原文 PDF p.5-8】
 
-### 3.3 “lossless”应怎样理解
+### 3.3 用什么证明 DSA 没有牺牲长上下文能力
 
-论文用 lossless 描述 DSA，不能解释成数学上对任意输入都与 dense attention 完全相等。更准确的说法是：indexer 由稠密模型迁移、所有层都能动态选位置、并经联合适配后，在作者所测任务上性能接近稠密基线。
+要判断 DSA 是不是「无损替换」，得先看三组实验证据，再看作者怎么用 lossless 这个词概括它们。
 
-### 3.4 负结果说明了什么
+**证据一：GLM-5 基座上，DSA 与 MLA 的长上下文表现互有高低**（Table 3）。两者用同样的 mid-training 数据，DSA 只多做 1000 步 indexer warmup + 20B token 联合适配：
 
-| 注意力替代 | RULER@128K | 说明 |
+| 模型 | MQ-NIAH-128k | MV-NIAH-128k | SQuAD-128k | HotpotQA-128k |
+| --- | --- | --- | --- | --- |
+| MLA（稠密） | 100.0 | 95.5 | 79.7 | 66.3 |
+| DSA（稀疏） | 100.0 | **97.0** | **86.0** | 63.0 |
+
+有升有降，不是逐项严格相等；用相同 SFT 数据微调后，两者 training loss 与评测分数持平。【原文 PDF Table 3】
+
+**证据二：其他高效注意力替代方案都有可测的损失**（Table 4-5）。这不是在 GLM-5 本体上训了一堆模型，而是作者在 **GLM-9B** 上探索「能否用更便宜的注意力替代全注意力」：基线是 40 层全用 GQA、已按 128K 上下文微调。每个变体回答一个具体问题，结果形成递进：
+
+| 变体 | 它回答的问题 | RULER@128K（继续训练后） | 说明 |
+| --- | --- | --- | --- |
+| 全注意力基线 | 不压缩注意力的上限是多少？ | 75.28 | 参照 |
+| SWA 固定交错 | 最简单的固定局部窗口行不行？ | 44.93（↓30.35） | 固定窗口严重破坏长程检索 |
+| 搜索得到的 SWA 布局 | 若由搜索决定哪些层保留全注意力，能救回来吗？ | 69.59（↓5.69） | 大幅改善，但仍低于全注意力 |
+| GDN | 用线性 recurrence 替代平方 softmax 行不行？ | 64.00（↓11.28） | 线性化损失细粒度检索 |
+| SimpleGDN | 极简线性化、尽量复用预训练权重呢？ | 67.03（↓8.25） | 比 GDN 好，但仍未追平 |
+
+这组数字来自 Table 5：所有变体都从 GLM-9B 全注意力基线出发，在 64K 上下文上继续训练 190B token，高效注意力层与全注意力层保持 **1:1**。另有 Table 4 是**未经任何额外训练**的直接对比，RULER@128K 为全注意力 75.28、SWA 固定交错 6.51、搜索布局 53.95——这也解释了为什么作者强调必须做 continued training 适配。注意别把 6.51 / 53.95 当成训练后的成绩。【原文 PDF Table 4-5】
+
+**证据三：DSA 单独在小模型上验证，基本追平**（Table 6）。用的是 GLM-4.7-Flash + MLA，两阶段配方：先冻结主干只训 indexer 1000 步（warmup），再联合训练 150B token（full DSA）：
+
+| 模型 | 4K | 8K | 16K | 32K | 64K | 128K |
+| --- | --- | --- | --- | --- | --- | --- |
+| GLM-4.7-Flash（基线） | 97.44 | 96.72 | 95.83 | 92.96 | 85.34 | 79.21 |
+| + DSA warmup（只训 indexer） | 97.51 | 96.54 | 95.40 | 90.09 | 84.05 | 71.35 |
+| + DSA（150B 联合训练） | 96.77 | 96.25 | **96.69** | **93.45** | **87.06** | 78.86 |
+
+只看 warmup 阶段，128K 掉了近 8 分（79.21 → 71.35）；联合训练后 16K/32K/64K 反超基线，128K 只差 0.35 分（79.21 → 78.86）。【原文 PDF Table 6】
+
+**那么 "lossless" 该怎么理解？** 这个词在论文正文里只出现一次，就在上面第二组实验（§2.1.2 消融）的收尾段落——作者刚对比完 SWA 和 GDN，用一句话收束，再引出 DSA：
+
+> "In contrast, DSA is lossless by construction: its lightning indexer achieves token-level sparsity without discarding any long-range dependencies, enabling application to all layers with no quality degradation."
+
+它是**对比语境下的主张**，有两层意思：
+
+- **结构上（by construction）**：SWA 的窗口大小、哪些层保留全注意力的布局都是预先定死的，等于事先排除了某些位置/层的长程访问；DSA 的 indexer 按内容给**所有**历史位置打分再取 top-k，任何历史位置原则上都可能被选中，所以作者说它「不丢弃任何长程依赖」。这是**机制论证**，不等于每个具体输入都真的选对了位置。
+- **经验上（no quality degradation）**：对应上面的证据一和证据三——机制上的「不预先排除」经过训练配方后，确实在作者所测任务上追平了稠密基线。
+
+**不能解释成数学等价。** DSA 只在选出的 top-2048 子集上算 attention，参与位置和 softmax 分母都与 dense 不同，论文没有给出「对任意输入输出严格相等」的证明。作者的原话是上述方法即使一半层保留全注意力仍有「不可避免的信息损失」（RULER@128K 最多差 5.69 分、RepoQA@128K 最多差 7.33 分），而 DSA 可应用到**所有层**而不出现这种落差——这里的 lossless 是「相对那些替代方案没有结构性信息损失 + 训练后性能持平」，不是数学恒等。【论文事实 + 合理解释】
+
+**这组负结果整体说明**：长上下文不只是「信息能传播到很远」，还要求在大量相似片段中精确选中某一个 token。固定窗口和单一递归状态足以做主题汇总，却不适合细粒度 needle retrieval；只有按内容动态选位置，才可能在压缩注意力的同时保住检索能力。
+
+### 3.4 RL 中 deterministic top-k 为什么关键
+
+**这段经验的出处与边界。** 它来自论文 §3.2 Reasoning RL 的 “DSA RL insights”，是全文对工程实践最有价值的一段。但原文只有定性描述——没有曲线、没有具体步数、没有性能下降幅度，只说 “after only a few steps” 和 “a sharp drop in entropy”。下面先把所需概念补齐，再给出完整因果链；标「机理解释」的部分是为读懂原文补的通用背景，不是论文的实验结论。
+
+#### 3.4.1 先补齐三个概念：推理引擎、训练引擎、计算图
+
+- **推理引擎（rollout engine）**：GLM-5 用 SGLang。它加载一份模型权重，逐个 token 采样出完整轨迹，并记录每个 token 的 log-prob。为压低延迟，KV cache 常驻显存、算子为特定 shape 深度优化、batch 动态变化。
+- **训练引擎（learner）**：拿到轨迹后，用同一份旧权重 `θ_old` 重跑一遍前向，重算每个 token 的 log-prob，再反向传播更新参数。它必须保留 autograd 的**计算图**。
+- **计算图（computation graph）**：PyTorch 在 forward 时记录「每个张量由哪些算子、哪些输入算出来」的有向无环图，反向时按图求导。**关键在于：图不只是一串算子名，它包含「这一步 attention 读了哪些 KV 位置」这个数据依赖。** DSA 的 top-k 恰好决定读哪些位置——所以它决定图的连线，进而决定 logits。
+
+GRPO 的策略比 `r_t = π_θ / π_θ_old` 要求 `π_θ_old` 就是生成这条轨迹的那个分布；只有当两个引擎跑的是**同一张计算图**，各自算出的概率才可互换。这是理解下面所有内容的前提。【机理解释】
+
+#### 3.4.2 分叉是怎么发生的
+
+回顾 §3.1 的两级读取：indexer 给全部历史位置打分，取 top-2048，核心注意力只读这 2048 个位置。在长序列里，第 2048 名和第 2049 名的分数可能极其接近。
+
+非确定 top-k 的实现（CUDA 或 TileLang 手写 kernel）为求速度，通常用并行归约和分块：把候选切给多个线程各算局部最大，再合并。**归约完成顺序不固定**，分数接近的边界处就可能这次选中位置 `s`、下次选中 `s'`。注意这不是「算错了」，而是「同一份输入两次调用给出不同的合法 top-k 集合」——普通推理里无所谓，RL 里致命。
+
+于是 rollout 时 attention 读集合 A → `logits_A` → 采样出 token `a_t`；训练引擎重算时读集合 B → `logits_B` → 得到 `π_train_old(a_t)`。两者不是同一个函数的输出。更麻烦的是**自回归累积**：第 t 步选位不同 → 采样分布不同 → 后续 hidden states 全变 → 越往后分叉越大。所以它不是单 token 的数值噪声，而是整条轨迹的计算图换了一张。【机理解释】
+
+![非确定 top-k 导致训练与推理的计算图分叉](assets/dsa-rl-topk-consistency.png)
+
+**这和 §7.3 IcePop 处理的偏差不是一类。** 量化、kernel 数值精度造成的偏差是连续且小的，ρ 通常接近 1，IcePop 的 `[1/β, β]` 截断能兜住；top-k 分叉是离散的结构性差异，ρ 可能大幅越界，大量 token 被置零、有效信号被抽空。这就是「治本」和「兜底」的分工。【机理解释】
+
+#### 3.4.3 为什么不能照搬 MoE 的 routing replay
+
+论文明确做了这个类比：MoE 用 **routing replay** 保存被激活的 top-k 专家，以保证训练与推理一致。DSA 的对应做法叫 **indexer replay**——把每个 token 选中的 2048 个索引存下来，训练时直接复用。
+
+论文判定它 “clearly impractical”，理由有二：
+
+1. **量级差 2~3 个数量级**：MoE 常见 top-2 / top-8，DSA 是 `k=2048`。按 int32 算约 `2048 × 4 B = 8 KiB/token`（量级估算，非论文数字）：一条 8K 轨迹约 64 MiB，千条并发约 64 GiB。
+2. **跨引擎通信**：推理引擎与训练引擎常在不同进程甚至不同节点，每步同步这些索引是显著的通信开销。
+
+原文措辞：*"storing all these indices would incur enormous storage costs as well as significant communication overhead between the training engine and the inference engine."*【论文事实 + 量级估算】
+
+#### 3.4.4 torch.topk vs CUDA / TileLang top-k
+
+论文对比了三类实现：
+
+| 实现 | 确定性 | 论文描述 |
 | --- | --- | --- |
-| 稠密 baseline | 75.28 | 参照 |
-| 固定交错 SWA | 6.51 | 固定局部窗口几乎丢掉细粒度远程检索 |
-| 搜索得到的 SWA 布局 | 53.95 | 层布局改善，但仍不如按内容动态选 token |
-| GDN / SimpleGDN | 有改善但仍有差距 | 线性状态压缩并不自动保留所有检索型证据 |
+| SGLang DSA Indexer 的 CUDA-based top-k | 非确定 | 作为对照的现有实现 |
+| TileLang 实现 | 非确定 | 与 CUDA 同类，同样出问题 |
+| `naive torch.topk` | **确定** | “slightly slower but deterministic” |
 
-这些结果提示：长上下文不只是“信息能传播到很远”，还要求模型在大量相似片段中精确选择某一个 token。固定窗口和单一递归状态可能足以做主题汇总，却不适合细粒度 needle retrieval。【原文 PDF p.6-8，Table 4-6】
+为什么慢：`torch.topk` 是通用算子，没有为这个 shape 做极致 kernel 优化。但论文强调 **“slightly”**——top-k 只是 indexer 里的一步，后面在 2048 个位置上算核心注意力才是大头，慢一点摊薄到整层很有限。
 
-### 3.5 RL 中 deterministic top-k 为什么关键
+换来的是什么？原文：*"It produces more consistent outputs and yields substantial RL gains."* 反过来，非确定实现 *"caused drastic performance degradation during RL after only a few steps, accompanied by a sharp drop in entropy."*
 
-RL rollout 由推理引擎采样，梯度由训练引擎重算。如果两个引擎在得分非常接近时选出不同 top-k 历史位置，后续 token 概率就不再对应同一计算图，importance ratio 失真。
+**entropy 骤降为什么危险**（机理解释）：策略熵反映采样分布的尖锐程度。熵快速归零意味着模型变得几乎确定、探索消失；而 GRPO 靠组内 32 个回答的相对好坏构造 advantage——若回答趋同，advantage 的区分度也随之消失，训练失去信号。这正好呼应 §7.1「太容易或太难都没有排序信号」的难度筛选逻辑。
 
-存储每个 token 的 2048 个索引又太贵。因此 GLM-5 在 RL 中使用较慢但确定性的 `torch.topk`，并默认冻结 indexer。非确定 CUDA/TileLang top-k 在数步后造成性能骤降和 entropy collapse。【原文 PDF p.11-12】
+**论文没有给的东西**：collapse 的具体步数、entropy 数值曲线、性能下降多少分、专门展示该现象的图或表——都没有。只有定性描述和明确的算子选择结论，不要脑补数字。【论文事实 + 机理解释】
+
+#### 3.4.5 冻结 indexer
+
+论文的第二条做法：*"We also freeze the indexer parameters by default during RL to accelerate training and prevent unstable learning in the indexer."*
+
+即 RL 期间默认冻结 indexer 参数。论文给的理由是加速训练 + 防止 indexer 本身不稳定学习。补一层机理：indexer 决定「哪些位置进 attention」，这是离散、非光滑的选择，其监督只能通过最终 reward 间接获得，在 RL 里更新容易震荡；冻结后选位策略全程固定，rollout 与重算连 indexer 权重都完全一致，又少一个不一致源。【论文事实 + 机理解释】
+
+#### 3.4.6 小结
 
 > **理解重点**
 >
-> 这是“训练-推理一致性”比单次 kernel 速度更重要的典型案例。一个快 10% 的算子若改变 rollout 对应的概率分布，可能让整段 RL 信号失效。
+> 这是「训练-推理一致性」比单次 kernel 速度更重要的典型案例：一个快 10% 的算子若改变 rollout 对应的概率分布，可能让整段 RL 信号失效。两道防线分工明确——**deterministic top-k 从源头消除离散的结构偏差，IcePop（§7.3）兜底处理连续的小数值偏差**。论文用「稍慢但确定」的 `torch.topk` 加冻结 indexer，换来 RL 全程稳定。【论文事实 + 合理解释】
 
 ## 4. MTP：预测未来多个 token，服务训练与投机解码
 
-GLM-5 训练 3 层 MTP，但三层共享参数，因此 draft 深度增加时不会线性增加参数和独立 KV cache。主模型仍做 next-token prediction，MTP 增加预测更远 token 的辅助目标。
+**先划清事实边界**：GLM-5 论文对 MTP 只有一段定性描述（§2.1 Architecture），**没有给出 MTP loss 公式**，也没有逐层写出下标映射。下面把通用 MTP 机制补齐，再讲 GLM-5 的共享参数设计；公式和逐层下标来自 DeepSeek-V3 的 MTP 设计，会明确标注来源。
+
+### 4.1 标准语言建模只监督一个位置
+
+标准 next-token prediction 里，位置 `t` 的 hidden state 只用来预测 `t+1` 一个 token——**一个位置只有一个监督信号**。MTP（Multi-Token Prediction）让同一个位置还要预测 `t+2, t+3, …`，带来两个收益：
+
+- **训练信号更密**：每个位置不再只贴合下一个 token，而是被迫表征未来几步；MTP 能提高 base model 性能。
+- **推理时能当 draft model**：这些额外预测头天然可用于投机解码——先快速猜出几个 token，再由主模型一次并行验证。
+
+### 4.2 “3 层”是三个预测深度，不是主干多叠三层
+
+这是最容易误解的地方。原文说 “sharing the parameters of 3 MTP layers”，这里的**层（layer）指三个额外的预测步（depth）**，不是把主干 Transformer 再加三层，也不是三个独立模型。按 DeepSeek-V3 的通用 MTP 约定：
+
+- 主模型的 next-token head 预测 `t+1`（这是主损失，不算 MTP）；
+- 第 `k` 个 MTP 深度预测 `t+k+1`——深度 1 预测 `t+2`，深度 2 预测 `t+3`，深度 3 预测 `t+4`。
+
+**回答你的问题：是的，按通用 MTP 设计，每个深度的输出都带一个辅助 cross-entropy loss，再加权求和进总目标。** 但要标明两处边界：GLM-5 论文既没写出这个 loss 公式，也没逐层写出下标映射；`t+2 / t+3 / t+4` 的对应关系是按 DeepSeek-V3 约定推的，不是 GLM-5 原文明确写的。
+
+![MTP 三层共享参数的结构](assets/mtp-shared-layers.png)
+
+**公式的正确写法与来源**（非 GLM-5 原文，来自 DeepSeek-V3 §2.2 Eq.24–25）：
+
+```text
+L_MTP^k = -(1/T) Σ_{i=2+k}^{T+1} log P_i^k[t_i]   ← 第 k 个深度对未来第 k+1 个 token 的交叉熵
+L_MTP   = (λ/D) Σ_{k=1}^{D} L_MTP^k              ← 各深度取平均，乘权重 λ
+总目标   = L_next + L_MTP
+```
+
+下面这张图是**通用 MTP 目标的示意写法**（`d=2,3,4` 对应三个额外预测位置），保留它是因为它直观展示「主损失 + 三个辅助损失」的结构——**不要当成 GLM-5 论文原式**：
 
 <!-- formula-latex
 \mathcal{L}=\mathcal{L}_{\rm next}+\lambda\sum_{d=2}^{4}\mathcal{L}_{t+d}
 -->
 
-![GLM-5 主语言建模与三步 MTP 辅助目标](assets/formulas/formula-003.png)
+![GLM-5 主语言建模与三步 MTP 辅助目标（通用 MTP 目标示意，非论文原式）](assets/formulas/formula-003.png)
 
-推理时 MTP 可连续提出多个候选 token，主模型一次验证；接受越多，平均 decode 成本越低。内部 prompt 集、4 speculative steps 下，平均接受长度 2.76，对照 DeepSeek-V3.2 为 2.55。它只说明该内部配置的接受率，不等价于端到端跨系统吞吐提升。【原文 PDF p.5，Table 2】
+### 4.3 共享参数：3 层复用同一套权重
+
+**问题背景**（论文原文逻辑）：通用 MTP 里，要预测接下来 `n` 个 token 就需要 `n` 个 MTP 层，MTP 参数和 KV cache 的内存随 speculative steps **线性增长**。DeepSeek-V3 的做法是训练时只用 **1 个** MTP 层、推理时却预测 2 个 token；训练与推理步数不一致 → training-inference discrepancy → 第二个 token 的接受率被拉低。
+
+**GLM-5 的做法**：训练时让 **3 个 MTP 层共享同一套参数**。这样 draft model 的内存成本与 DeepSeek-V3 持平，但推理时能支持更深的预测步、接受率更高。原话：*“This keeps the memory cost of the draft model consistent with DeepSeek-V3 while increasing the acceptance rate.”*
+
+共享范围：论文 §2.4.1 说 MTP module 横跨 embedding、transformer、output 三类组件；在 interleaved pipeline parallelism 下，把 MTP output layer 与主模型 output layer 放在最后一个 stage 以启用参数共享，embedding 和 transformer 组件放前一个 stage——缓解最后一级 stage 的内存压力。注意论文**没有**说 KV cache 被共享，只把「参数和 KV cache 随步数线性增长」列为要解决的问题。【论文事实】
+
+### 4.4 推理时怎么用：投机解码
+
+MTP 的额外预测头在推理时充当 draft model：连续提出多个候选 token，主模型一次并行验证；接受得越多，平均每个 decode 步产出的 token 越多。GLM-5 在内部 prompt 集、4 speculative steps 下平均接受长度 **2.76**，DeepSeek-V3.2 为 **2.55**（Table 2）。这是内部 prompt 集的接受率，不等价于端到端跨系统吞吐提升。
+
+论文另外提到两个工程场景：RL rollout 常见的小 batch decoding 下 MTP 收益尤其明显（slime 的支持），能压低长尾 straggler 的完成时间；在国产 NPU 上，一次生成多个 token 显著提高了计算密度、缩短总生成时间。【原文 §2.1、§2.4.1、§3.6.2、§5】
+
+### 4.5 小结
+
+> **理解重点**
+>
+> “3 层 MTP” = 同一套参数被调用三次，分别预测 `t+2 / t+3 / t+4`，每个深度各带一个辅助 loss；共享参数是为了让 draft 内存不随预测深度线性增长，同时修掉 DeepSeek-V3「训练 1 层、推理 2 步」的不一致。GLM-5 原文没给 loss 公式，公式与下标映射都是通用 MTP 约定的补充解释。【论文事实 + 通用机制解释】
 
 ## 5. 预训练数据：为何 Agent 能力在 RL 前就开始形成
 
