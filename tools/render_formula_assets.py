@@ -11,7 +11,7 @@ from PIL import Image
 
 
 ROOT = Path(__file__).resolve().parents[1]
-REPORTS = ROOT / "reports"
+MODELS = ROOT / "models"
 FORMULA_RE = re.compile(
     r"<!-- formula-latex\n(?P<latex>.*?)\n-->\n\n!\[(?P<label>[^]]*)]\((?P<path>[^)]+\.png)\)",
     re.DOTALL,

@@ -97,4 +97,4 @@ y = f(x)
 
 ---
 
-> 使用模板前先阅读 [旗舰大模型技术报告解读与 PDF 设计规范](../docs/report-design-guide.md)。
+> 使用模板前先阅读 [旗舰大模型技术报告解读与 PDF 设计规范](../meta/report-design-guide.md)。

@@ -6,19 +6,21 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-REPORTS = ROOT / "reports"
+MODELS = ROOT / "models"
+TOPICS = ROOT / "topics"
 REQUIRED_MARKERS = ("# ", "原始报告", "论文", "评测")
 FORMULA_RE = re.compile(
     r"<!-- formula-latex\n(?P<latex>.*?)\n-->\n\n!\[(?P<label>[^]]*)]\((?P<path>[^)]+\.png)\)",
     re.DOTALL,
 )
+LINK_RE = re.compile(r"\[[^]]*]\(([^)]+)\)")
 
 
 def main() -> int:
     errors: list[str] = []
-    model_dirs = sorted(path for path in REPORTS.iterdir() if path.is_dir())
+    model_dirs = sorted(path for path in MODELS.iterdir() if path.is_dir())
     if not model_dirs:
-        errors.append("reports/ 下没有模型目录")
+        errors.append("models/ 下没有模型目录")
 
     for model_dir in model_dirs:
         markdown_files = sorted(model_dir.glob("*.md"))
@@ -52,13 +54,35 @@ def main() -> int:
                 if not formula_path.is_file():
                     errors.append(f"{markdown.relative_to(ROOT)}: 缺少公式图片 {match.group('path')}")
 
+    # 每个专题目录必须有一份 README.md 作为正文。
+    if TOPICS.is_dir():
+        topic_dirs = sorted(path for path in TOPICS.iterdir() if path.is_dir())
+        for topic_dir in topic_dirs:
+            if not (topic_dir / "README.md").is_file():
+                errors.append(f"{topic_dir.relative_to(ROOT)}: 专题目录缺少 README.md")
+
+    # 全仓库 Markdown 的本地相对链接必须指向存在的目标。
+    for markdown in sorted(ROOT.rglob("*.md")):
+        if ".git" in markdown.parts:
+            continue
+        text = markdown.read_text(encoding="utf-8")
+        prose = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
+        prose = re.sub(r"`[^`]*`", "", prose)
+        for match in LINK_RE.finditer(prose):
+            target = match.group(1).strip().strip("<>").split("#")[0].split("?")[0]
+            if not target or target.startswith(("http://", "https://", "mailto:")):
+                continue
+            if not (markdown.parent / target).resolve().exists():
+                errors.append(f"{markdown.relative_to(ROOT)}: 断链 {target}")
+
     if errors:
         print("Repository check failed:")
         for error in errors:
             print(f"- {error}")
         return 1
 
-    print(f"Repository check passed: {len(model_dirs)} report directories")
+    topic_count = len([p for p in TOPICS.iterdir() if p.is_dir()]) if TOPICS.is_dir() else 0
+    print(f"Repository check passed: {len(model_dirs)} model directories, {topic_count} topics")
     return 0
 
 

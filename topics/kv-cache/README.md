@@ -12,9 +12,9 @@ doc_type: "background-primer"
 >
 > **文档定位**：这是一篇背景原理文档，不对应某一篇技术报告。目标是先把「为什么需要 KV Cache」讲透，再按**厂商与主流模型实际采用的方案**分类介绍优化路线，每条路线标注真实使用该技术的前沿模型。边缘学术方案只在对照表中一笔带过。
 >
-> **阅读约定**（沿用仓库 [证据标记](../README.md#证据标记)）：**论文事实**＝原论文明确披露；**厂商博客**＝官方发布页披露、无独立技术报告；**通用机制**＝社区共识性解释；**合理解释**＝从公开信息推导，非作者结论。模型采用情况未经 Hugging Face `config.json` 逐一核对的部分，标注为「公开披露」而非「配置确认」。
+> **阅读约定**（沿用仓库 [证据标记](../../README.md#证据标记)）：**论文事实**＝原论文明确披露；**厂商博客**＝官方发布页披露、无独立技术报告；**通用机制**＝社区共识性解释；**合理解释**＝从公开信息推导，非作者结论。模型采用情况未经 Hugging Face `config.json` 逐一核对的部分，标注为「公开披露」而非「配置确认」。
 >
-> **公式怎么读**：每个公式都给两份——紧跟着 HTML 注释块下方的 `text` 代码块是**给人看的可见版本**；那个以 `formula-latex` 开头的注释是给仓库 `tools/render_formula_assets.py` 生成公式图片用的，Markdown 预览里不可见，不用管它。
+> **公式怎么读**：每个公式都给两份——紧跟着 HTML 注释块下方的 `text` 代码块是**给人看的可见版本**；那个以 `formula-latex` 开头的注释是给仓库 `../../tools/render_formula_assets.py` 生成公式图片用的，Markdown 预览里不可见，不用管它。
 
 ## 0. 先用三句话建立全局
 
@@ -598,11 +598,11 @@ Mamba2 的更新是 `S_t = α_t S_{t-1} + v_t k_t^T`（统一衰减 + 累加）�
 | MLA / DeepSeek-V2      | [arXiv:2405.04434](https://arxiv.org/abs/2405.04434)                                                  |
 | DeepSeek-V3.2 / DSA    | [arXiv:2512.02556](https://arxiv.org/abs/2512.02556)；[官方发布页](https://www.deepseek.com/news/v3-2-exp/) |
 | DeepSeek-V4.1-Flash    | [arXiv:2609.19969](https://arxiv.org/abs/2609.19969)                                                  |
-| GLM-5                  | [arXiv:2602.15763](https://arxiv.org/abs/2602.15763)；仓库内 [GLM-5 解读](../reports/GLM-5/GLM-5_中文技术解读.md) |
+| GLM-5                  | [arXiv:2602.15763](https://arxiv.org/abs/2602.15763)；仓库内 [GLM-5 解读](../../models/GLM-5/GLM-5_中文技术解读.md) |
 | GLM-5.4                | [Z.ai 官方博客](https://z.ai/blog/glm-5.4)                                                                |
 | Qwen3-Next             | [Qwen 官方博客](http://qwen.ai/blog?id=qwen3-next)；[FlashQLA](https://qwen.ai/blog?id=flashqla)           |
 | Qwen4-Max              | [Qwen 官方博客](https://qwen.ai/blog?id=qwen4-max)                                                        |
 | Kimi Linear / K3 / KDA | [Kimi K3 官方发布页](https://www.kimi.com/news/kimi-k3)；Kimi Linear 技术报告                                   |
-| 本仓库证据约定                | [README 证据标记](../README.md#证据标记)                                                                      |
+| 本仓库证据约定                | [README 证据标记](../../README.md#证据标记)                                                                      |
 
 > **维护提示**：厂商博客型材料（GLM-5.4、Qwen4-Max、Qwen3-Next）没有独立 PDF，若后续官方补发论文，应把对应条目的证据等级从「厂商博客」升级为「论文事实」，并补充页码锚点。

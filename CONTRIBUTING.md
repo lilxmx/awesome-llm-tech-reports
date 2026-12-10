@@ -9,6 +9,7 @@
 - 把复杂术语改写得更准确、更容易理解。
 - 增加明确标注的教学案例、公式推导或工程注意事项。
 - 新增通用旗舰模型的正式技术报告解读。
+- 新增或扩充跨模型共性技术的深度专题（放 `topics/`）。
 - 改进 Markdown 排版、链接、目录和 PDF 可读性。
 
 ## 证据优先级
@@ -31,17 +32,30 @@
 - 教学题目必须写成“自拟同类 case（非原题）”，避免造成 benchmark 泄漏或来源误解。
 - 不粘贴大段受版权保护的原文；以解释和短引用为主。
 
-## 新报告目录格式
+## 内容目录格式
 
-从 [templates/report-template.md](templates/report-template.md) 复制模板，并建立同名文件：
+仓库按内容对象分为两类正文，放错目录会在 `check_repo.py` 校验中报错：
+
+**单模型解读**——一篇技术报告对应一个目录。从 [templates/report-template.md](templates/report-template.md) 复制模板，并建立同名文件：
 
 ```text
-reports/<model-name>/
+models/<model-name>/
 ├── <model-name>_中文技术解读.md
-└── <model-name>_中文技术解读.pdf
+├── <model-name>_中文技术解读.pdf
+└── assets/formulas/      公式 PNG（脚本生成）
 ```
 
-Markdown 是内容源文件。PDF 应与合并后的 Markdown 内容一致，不应单独维护另一套互相冲突的正文。
+**跨模型专题**——一类共性技术对应一个目录。专题不绑定某篇报告，正文用 `README.md`，配图与公式图自带在目录内：
+
+```text
+topics/<topic-name>/
+├── README.md             专题正文
+└── assets/               示意 SVG/PNG、公式 PNG
+```
+
+Markdown 是内容源文件。单模型解读的 PDF 应与合并后的 Markdown 内容一致，不应单独维护另一套互相冲突的正文；专题目前只维护 Markdown，不生成 PDF。
+
+一手 PDF 原件放 `sources/` 并在该目录 README 登记来源；候选材料取证与优先级记在 `meta/report-backlog.md`；写作规范见 `meta/report-design-guide.md`。
 
 ## 建议工作流
 
@@ -49,7 +63,7 @@ Markdown 是内容源文件。PDF 应与合并后的 Markdown 内容一致，不
 2. 在独立分支修改 Markdown，并保留证据锚点。
 3. 修改公式后，运行 `python3 tools/render_formula_assets.py` 重新生成 PNG；该脚本需要 Matplotlib 与 Pillow。
 4. 运行 `python3 tools/check_repo.py` 检查文件配对、基本结构和公式资源。
-5. 运行 `python3 tools/build_report_pdfs.py reports/<模型>/<模型>_中文技术解读.md`，从同一 Markdown 重建 PDF；脚本需要 ReportLab、Pillow 和可用的中文字体。
+5. 运行 `python3 tools/build_report_pdfs.py models/<模型>/<模型>_中文技术解读.md`，从同一 Markdown 重建 PDF；脚本需要 ReportLab、Pillow 和可用的中文字体。
 6. 用 Poppler 或其他 PDF 渲染器逐页检查封面、目录、公式、表格、分页、裁切和乱码；不能生成时可在 Pull Request 中说明，由维护者统一导出。
 7. 在 Pull Request 中列出主要变化、原始来源和仍未解决的证据缺口。
 

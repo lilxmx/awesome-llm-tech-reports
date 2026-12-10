@@ -1,6 +1,6 @@
 # 原始报告 PDF 本地副本
 
-本目录存放厂商公开发布的一手 PDF（System Card / 技术报告），便于离线检索与后续精读取证。这里**不包含中文解读**；解读仍按仓库规范放在 `reports/<model>/`。
+本目录存放厂商公开发布的一手 PDF（System Card / 技术报告），便于离线检索与后续精读取证。这里**不包含中文解读**；解读仍按仓库规范放在 `models/<model>/`。
 
 - 最近一次更新：2026-11-26
 - 文件大小：约 169 MB（13 份）
@@ -24,4 +24,4 @@
 
 ## 尚未收录 PDF 的登记项
 
-Kimi K3.1 Pro、GLM-5.4、GLM-5.3、Qwen4-Max、Qwen3.8-Omni-Flash 目前只有官方博客，没有独立技术报告 PDF；来源与核实记录见 [docs/report-backlog.md](../docs/report-backlog.md)。
+Kimi K3.1 Pro、GLM-5.4、GLM-5.3、Qwen4-Max、Qwen3.8-Omni-Flash 目前只有官方博客，没有独立技术报告 PDF；来源与核实记录见 [meta/report-backlog.md](../meta/report-backlog.md)。
