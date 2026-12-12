@@ -1,0 +1,41 @@
+<svg viewBox="0 0 680 400" width="680" height="400" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>条件计算与条件记忆两条稀疏轴</title>
+<desc>MoE 按隐状态动态路由专家，参数必须在显存；Engram 按 token ID 确定性查表，参数可放到主机内存。</desc>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+</defs>
+<text x="40" y="34" font-family="sans-serif" font-size="14" font-weight="500" fill="#2C2C2A">稀疏性有两条正交的轴</text>
+<text x="40" y="54" font-family="sans-serif" font-size="12" fill="#5F5E5A">两者都是「每次只用一小部分参数」，区别在于「按什么条件选」</text>
+
+<rect x="40" y="72" width="290" height="248" rx="12" fill="#E6F1FB" stroke="#378ADD" stroke-width="0.5"/>
+<text x="58" y="100" font-family="sans-serif" font-size="14" font-weight="500" fill="#0C447C">条件计算 · MoE</text>
+<text x="58" y="120" font-family="sans-serif" font-size="12" fill="#185FA5">按隐状态动态路由，激活专家</text>
+<rect x="58" y="136" width="254" height="30" rx="6" fill="#FFFFFF" stroke="#B5D4F4" stroke-width="0.5"/>
+<text x="70" y="155" font-family="sans-serif" font-size="12" fill="#0C447C">选谁：看运行时 hidden state</text>
+<rect x="58" y="174" width="254" height="30" rx="6" fill="#FFFFFF" stroke="#B5D4F4" stroke-width="0.5"/>
+<text x="70" y="193" font-family="sans-serif" font-size="12" fill="#0C447C">时机：forward 中才能决定</text>
+<rect x="58" y="212" width="254" height="30" rx="6" fill="#FFFFFF" stroke="#B5D4F4" stroke-width="0.5"/>
+<text x="70" y="231" font-family="sans-serif" font-size="12" fill="#0C447C">参数：必须待在 GPU 显存旁</text>
+<rect x="58" y="250" width="254" height="30" rx="6" fill="#FFFFFF" stroke="#B5D4F4" stroke-width="0.5"/>
+<text x="70" y="269" font-family="sans-serif" font-size="12" fill="#0C447C">职责：动态组合推理</text>
+<text x="58" y="303" font-family="sans-serif" font-size="12" fill="#185FA5">已有的一条稀疏轴</text>
+
+<rect x="350" y="72" width="290" height="248" rx="12" fill="#E1F5EE" stroke="#1D9E75" stroke-width="0.5"/>
+<text x="368" y="100" font-family="sans-serif" font-size="14" font-weight="500" fill="#04342C">条件记忆 · Engram</text>
+<text x="368" y="120" font-family="sans-serif" font-size="12" fill="#0F6E56">按 token ID 的 n-gram 查表</text>
+<rect x="368" y="136" width="254" height="30" rx="6" fill="#FFFFFF" stroke="#9FE1CB" stroke-width="0.5"/>
+<text x="380" y="155" font-family="sans-serif" font-size="12" fill="#04342C">选谁：只看输入 token ID</text>
+<rect x="368" y="174" width="254" height="30" rx="6" fill="#FFFFFF" stroke="#9FE1CB" stroke-width="0.5"/>
+<text x="380" y="193" font-family="sans-serif" font-size="12" fill="#04342C">时机：forward 前就完全确定</text>
+<rect x="368" y="212" width="254" height="30" rx="6" fill="#FFFFFF" stroke="#9FE1CB" stroke-width="0.5"/>
+<text x="380" y="231" font-family="sans-serif" font-size="12" fill="#04342C">参数：可放主机内存、可预取</text>
+<rect x="368" y="250" width="254" height="30" rx="6" fill="#FFFFFF" stroke="#9FE1CB" stroke-width="0.5"/>
+<text x="380" y="269" font-family="sans-serif" font-size="12" fill="#04342C">职责：静态知识快速检索</text>
+<text x="368" y="303" font-family="sans-serif" font-size="12" fill="#0F6E56">论文新增的第二条轴</text>
+
+<rect x="40" y="336" width="600" height="46" rx="8" fill="#FAEEDA" stroke="#BA7517" stroke-width="0.5"/>
+<text x="58" y="355" font-family="sans-serif" font-size="12" fill="#633806">关键差异：索引只看输入 token → forward 前已知 → 大表能搬去主机内存</text>
+<text x="58" y="373" font-family="sans-serif" font-size="12" fill="#854F0B">这正是标题「a new axis of sparsity」的含义</text>
+</svg>

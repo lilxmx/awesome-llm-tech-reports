@@ -1,0 +1,29 @@
+<svg viewBox="0 0 680 440" width="680" height="440" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>各家条件记忆落地对比</title>
+<desc>DeepSeek、Qwen、美团三家在旗舰模型上的记忆表规模、命名与证据来源对比。</desc>
+<text x="40" y="32" font-family="sans-serif" font-size="14" font-weight="500" fill="#2C2C2A">条件记忆落地：从论文到前沿模型</text>
+<text x="40" y="52" font-family="sans-serif" font-size="12" fill="#5F5E5A">「Engram」是 DeepSeek 品牌名，「N-gram Embedding」是通用机制名</text>
+
+<rect x="40" y="66" width="600" height="70" rx="8" fill="#E1F5EE" stroke="#1D9E75" stroke-width="0.5"/>
+<text x="56" y="90" font-family="sans-serif" font-size="13" font-weight="500" fill="#04342C">DeepSeek-V4.1-Flash　·　2026-09</text>
+<text x="56" y="110" font-family="sans-serif" font-size="12" fill="#0F6E56">Engram 196B · n={2,3,4} · 层 1/14 · 常驻主机内存 · 去掉短卷积</text>
+<text x="56" y="128" font-family="sans-serif" font-size="11" fill="#0F6E56">一手：技术报告 PDF（arXiv:2609.19969 p.13）</text>
+
+<rect x="40" y="144" width="600" height="70" rx="8" fill="#E6F1FB" stroke="#378ADD" stroke-width="0.5"/>
+<text x="56" y="168" font-family="sans-serif" font-size="13" font-weight="500" fill="#0C447C">Qwen4-Max　·　2026-11</text>
+<text x="56" y="188" font-family="sans-serif" font-size="12" fill="#185FA5">N-gram Embedding 328B · 第二层查表 · 与 GDN+QSA 同框共存</text>
+<text x="56" y="206" font-family="sans-serif" font-size="11" fill="#185FA5">一手：官方博客，无独立技术报告 PDF</text>
+
+<rect x="40" y="222" width="600" height="70" rx="8" fill="#FAEEDA" stroke="#BA7517" stroke-width="0.5"/>
+<text x="56" y="246" font-family="sans-serif" font-size="13" font-weight="500" fill="#633806">美团 LongCat-2.0　·　2026-06</text>
+<text x="56" y="266" font-family="sans-serif" font-size="12" fill="#854F0B">N-gram Embedding 135B · n=5 · 占总参 &lt;10% · 继承自 Flash-Lite</text>
+<text x="56" y="284" font-family="sans-serif" font-size="11" fill="#854F0B">一手：官方博客（MoE 稀疏度近 97% 后的选择）</text>
+
+<rect x="40" y="300" width="600" height="52" rx="8" fill="#F1EFE8" stroke="#888780" stroke-width="0.5"/>
+<text x="56" y="322" font-family="sans-serif" font-size="13" font-weight="500" fill="#2C2C2A">Qwen3.8-Flash　·　2026-08</text>
+<text x="56" y="341" font-family="sans-serif" font-size="12" fill="#5F5E5A">N-gram Embedding 51B · 二手来源，未找到官方确认，待核实</text>
+
+<rect x="40" y="364" width="600" height="60" rx="8" fill="#EEEDFE" stroke="#7F77DD" stroke-width="0.5"/>
+<text x="56" y="386" font-family="sans-serif" font-size="12" font-weight="500" fill="#26215C">三家独立收敛到同一路线，但不是逐行相同的实现</text>
+<text x="56" y="406" font-family="sans-serif" font-size="11" fill="#534AB7">首创归属不清：论文自述与字节 Seed OverEncoding 关联，美团 Flash-Lite 更早有 N-gram Embedding</text>
+</svg>

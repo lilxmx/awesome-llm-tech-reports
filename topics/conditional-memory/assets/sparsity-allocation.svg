@@ -1,0 +1,29 @@
+<svg viewBox="0 0 680 360" width="680" height="360" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>U 型稀疏分配律</title>
+<desc>验证损失对 Engram 占比呈 U 形，纯 MoE 和纯记忆都不好，20-25% 的记忆预算最优。</desc>
+<text x="40" y="32" font-family="sans-serif" font-size="14" font-weight="500" fill="#2C2C2A">U 型稀疏分配律：MoE 专家与记忆表怎么分预算</text>
+
+<line x1="90" y1="270" x2="620" y2="270" stroke="#888780" stroke-width="0.5"/>
+<line x1="90" y1="270" x2="90" y2="70" stroke="#888780" stroke-width="0.5"/>
+<text x="356" y="300" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#5F5E5A">Engram 在稀疏参数中的占比（ρ 越小 = 记忆越多）</text>
+<text x="80" y="84" text-anchor="end" font-family="sans-serif" font-size="11" fill="#5F5E5A">验证损失</text>
+<text x="90" y="288" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#5F5E5A">纯 MoE</text>
+<text x="620" y="288" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#5F5E5A">纯记忆</text>
+
+<path d="M110 120 C 200 200, 280 218, 355 212 C 450 206, 540 150, 600 105" fill="none" stroke="#7F77DD" stroke-width="2"/>
+
+<circle cx="110" cy="120" r="4" fill="#378ADD"/>
+<text x="110" y="108" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#185FA5">ρ=100%</text>
+<text x="110" y="94" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#185FA5">缺静态记忆</text>
+
+<circle cx="355" cy="212" r="5" fill="#1D9E75"/>
+<text x="355" y="234" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#0F6E56">最优：ρ≈75–80%</text>
+<text x="355" y="250" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#0F6E56">给记忆约 20–25%</text>
+
+<circle cx="600" cy="105" r="4" fill="#E24B4A"/>
+<text x="600" y="93" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#A32D2D">ρ→0</text>
+<text x="600" y="79" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#A32D2D">条件计算不足</text>
+
+<rect x="40" y="316" width="600" height="34" rx="6" fill="#EEEDFE" stroke="#7F77DD" stroke-width="0.5"/>
+<text x="56" y="337" font-family="sans-serif" font-size="12" fill="#26215C">10B 规模：损失 1.7248 → 1.7109（ρ≈80%）　·　27B 实配 ρ=74.3%　·　最优点跨规模稳定</text>
+</svg>

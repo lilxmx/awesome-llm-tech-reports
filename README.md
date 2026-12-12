@@ -40,7 +40,7 @@ Markdown 是内容源文件，便于在线阅读、评论和提交 Pull Request�
 | Moonshot AI | Kimi K2.5 | 2026-02-02（v2：2026-08-07） | [arXiv:2602.02276](https://arxiv.org/abs/2602.02276) | [PDF](sources/Kimi-K2.5-Tech-Report-arxiv-2602.02276.pdf) |
 | 智谱 GLM | GLM-5.3 | 2026-08-14 | [技术博客](https://z.ai/blog/glm-5.3) | 无（博客） |
 
-更新时间：2026-12-10。
+更新时间：2026-12-12。
 
 ## 技术专题
 
@@ -49,6 +49,7 @@ Markdown 是内容源文件，便于在线阅读、评论和提交 Pull Request�
 | 专题 | 内容 | 阅读 |
 | --- | --- | --- |
 | KV Cache | 从标准 Transformer 的 KV Cache 讲起，分类 MQA/GQA/MLA、稀疏选择、线性注意力与门控状态更新等优化路线，并标注采用的模型 | [在线阅读](topics/kv-cache/README.md) |
+| 条件记忆 | 从 Engram 论文讲起，拆解检索/融合两阶段、U 型稀疏分配律与主机内存预取，并梳理 DeepSeek、Qwen、美团在旗舰模型上的落地 | [在线阅读](topics/conditional-memory/README.md) |
 
 专题不绑定某一篇技术报告，而是把多个模型用到的同类技术放在一起讲透。新增专题请按 `topics/<主题>/README.md` + `assets/` 的结构建立。
 
@@ -91,7 +92,10 @@ Markdown 是内容源文件，便于在线阅读、评论和提交 Pull Request�
 │   ├── Kimi-K3/
 │   └── Anker-MultimodalLLM/
 ├── topics/                   跨模型技术专题（一个专题一个目录）
-│   └── kv-cache/
+│   ├── kv-cache/
+│   │   ├── README.md
+│   │   └── assets/
+│   └── conditional-memory/
 │       ├── README.md
 │       └── assets/
 ├── sources/                  一手原始材料（不写解读）

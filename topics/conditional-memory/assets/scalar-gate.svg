@@ -1,0 +1,43 @@
+<svg viewBox="0 0 680 400" width="680" height="400" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>标量门公式拆解</title>
+<desc>门控公式逐项解释：RMSNorm 比方向不比幅度，点积符号由夹角决定，sigmoid 把矛盾压到零，α 乘整条 v。</desc>
+<text x="40" y="32" font-family="sans-serif" font-size="14" font-weight="500" fill="#2C2C2A">标量门 αₜ：把「这条记忆与当前语境有多匹配」压成一个 0~1 的数</text>
+
+<rect x="40" y="48" width="600" height="62" rx="8" fill="#F1EFE8" stroke="#D3D1C7" stroke-width="0.5"/>
+<text x="56" y="72" font-family="sans-serif" font-size="13" fill="#2C2C2A">kₜ = W_K · eₜ　　vₜ = W_V · eₜ</text>
+<text x="56" y="94" font-family="sans-serif" font-size="13" fill="#2C2C2A">αₜ = σ( RMSNorm(hₜ)ᵀ · RMSNorm(kₜ) / √d )　　ṽₜ = αₜ · vₜ</text>
+
+<rect x="40" y="124" width="290" height="120" rx="10" fill="#EEEDFE" stroke="#7F77DD" stroke-width="0.5"/>
+<text x="56" y="148" font-family="sans-serif" font-size="13" font-weight="500" fill="#26215C">① 为什么先 RMSNorm</text>
+<text x="56" y="170" font-family="sans-serif" font-size="12" fill="#534AB7">要比方向，不比幅度。记忆范数由</text>
+<text x="56" y="188" font-family="sans-serif" font-size="12" fill="#534AB7">查到哪个槽位决定，隐状态范数随</text>
+<text x="56" y="206" font-family="sans-serif" font-size="12" fill="#534AB7">层数和语境变，直接点积会被长度</text>
+<text x="56" y="224" font-family="sans-serif" font-size="12" fill="#534AB7">主导。归一化后主要由夹角决定。</text>
+
+<rect x="350" y="124" width="290" height="120" rx="10" fill="#EEEDFE" stroke="#7F77DD" stroke-width="0.5"/>
+<text x="366" y="148" font-family="sans-serif" font-size="13" font-weight="500" fill="#26215C">② 为什么除以 √d</text>
+<text x="366" y="170" font-family="sans-serif" font-size="12" fill="#534AB7">沿用注意力的缩放惯例，把 logit</text>
+<text x="366" y="188" font-family="sans-serif" font-size="12" fill="#534AB7">量级压回可控范围。注意：论文没</text>
+<text x="366" y="206" font-family="sans-serif" font-size="12" fill="#534AB7">说这是严格余弦相似度，夹角只是</text>
+<text x="366" y="224" font-family="sans-serif" font-size="12" fill="#534AB7">便于理解的几何近似。</text>
+
+<rect x="40" y="256" width="192" height="94" rx="8" fill="#E1F5EE" stroke="#1D9E75" stroke-width="0.5"/>
+<text x="136" y="278" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="500" fill="#04342C">同向 · 一致</text>
+<text x="136" y="298" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#0F6E56">点积为大正数</text>
+<text x="136" y="318" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#0F6E56">σ → ≈1，放行</text>
+<text x="136" y="338" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#0F6E56">记忆被完整注入</text>
+
+<rect x="244" y="256" width="192" height="94" rx="8" fill="#F1EFE8" stroke="#888780" stroke-width="0.5"/>
+<text x="340" y="278" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="500" fill="#2C2C2A">近正交 · 无关</text>
+<text x="340" y="298" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#5F5E5A">点积 ≈ 0</text>
+<text x="340" y="318" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#5F5E5A">σ → 0.5，减半</text>
+<text x="340" y="338" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#5F5E5A">记忆被部分注入</text>
+
+<rect x="448" y="256" width="192" height="94" rx="8" fill="#FCEBEB" stroke="#E24B4A" stroke-width="0.5"/>
+<text x="544" y="278" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="500" fill="#501313">反向 · 矛盾</text>
+<text x="544" y="298" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#A32D2D">点积为大负数</text>
+<text x="544" y="318" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#A32D2D">σ → ≈0，压掉</text>
+<text x="544" y="338" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#A32D2D">噪声记忆不注入</text>
+
+<text x="40" y="376" font-family="sans-serif" font-size="11" fill="#5F5E5A">αₜ 是标量：乘在整条 vₜ 上，做的是「这条记忆整体可不可信」的判断，而非逐维精修</text>
+</svg>

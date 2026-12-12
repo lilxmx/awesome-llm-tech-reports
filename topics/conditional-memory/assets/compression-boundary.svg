@@ -1,0 +1,39 @@
+<svg viewBox="0 0 680 340" width="680" height="340" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>Token 压缩能折叠与不能折叠的边界</title>
+<desc>NFKC 与小写能折叠字形编码层面的表面变体，但不能折叠跨语言翻译、词与子串、同义词。</desc>
+<text x="40" y="32" font-family="sans-serif" font-size="14" font-weight="500" fill="#2C2C2A">Token 压缩的边界：字形等价，不是语义等价</text>
+
+<rect x="40" y="48" width="290" height="248" rx="12" fill="#E1F5EE" stroke="#1D9E75" stroke-width="0.5"/>
+<text x="56" y="74" font-family="sans-serif" font-size="13" font-weight="500" fill="#04342C">能折叠（NFKC + 小写）</text>
+<text x="56" y="94" font-family="sans-serif" font-size="11" fill="#0F6E56">同一个词的不同写法</text>
+<rect x="56" y="106" width="258" height="38" rx="6" fill="#FFFFFF" stroke="#5DCAA5" stroke-width="0.5"/>
+<text x="68" y="121" font-family="sans-serif" font-size="12" fill="#04342C">全角字母 → 半角小写</text>
+<text x="68" y="137" font-family="sans-serif" font-size="11" fill="#0F6E56">宽度减半，再统一小写</text>
+<rect x="56" y="152" width="258" height="38" rx="6" fill="#FFFFFF" stroke="#5DCAA5" stroke-width="0.5"/>
+<text x="68" y="167" font-family="sans-serif" font-size="12" fill="#04342C">ﬁ（连字） → fi</text>
+<text x="68" y="183" font-family="sans-serif" font-size="11" fill="#0F6E56">兼容性字符展开</text>
+<rect x="56" y="198" width="258" height="38" rx="6" fill="#FFFFFF" stroke="#5DCAA5" stroke-width="0.5"/>
+<text x="68" y="213" font-family="sans-serif" font-size="12" fill="#04342C">Ⅳ（罗马数字） → iv</text>
+<text x="68" y="229" font-family="sans-serif" font-size="11" fill="#0F6E56">兼容性字符展开后小写</text>
+<rect x="56" y="244" width="258" height="38" rx="6" fill="#FFFFFF" stroke="#5DCAA5" stroke-width="0.5"/>
+<text x="68" y="259" font-family="sans-serif" font-size="12" fill="#04342C">Apple / ␣apple → apple</text>
+<text x="68" y="275" font-family="sans-serif" font-size="11" fill="#0F6E56">大小写与前导空格变体</text>
+
+<rect x="350" y="48" width="290" height="248" rx="12" fill="#FCEBEB" stroke="#E24B4A" stroke-width="0.5"/>
+<text x="366" y="74" font-family="sans-serif" font-size="13" font-weight="500" fill="#501313">不能折叠</text>
+<text x="366" y="94" font-family="sans-serif" font-size="11" fill="#A32D2D">三者规范化后仍是三个不同 ID</text>
+<rect x="366" y="106" width="258" height="38" rx="6" fill="#FFFFFF" stroke="#F09595" stroke-width="0.5"/>
+<text x="378" y="121" font-family="sans-serif" font-size="12" fill="#501313">Alibaba → alibaba</text>
+<text x="378" y="137" font-family="sans-serif" font-size="11" fill="#A32D2D">英文写法</text>
+<rect x="366" y="152" width="258" height="38" rx="6" fill="#FFFFFF" stroke="#F09595" stroke-width="0.5"/>
+<text x="378" y="167" font-family="sans-serif" font-size="12" fill="#501313">阿里巴巴 → 阿里巴巴</text>
+<text x="378" y="183" font-family="sans-serif" font-size="11" fill="#A32D2D">不做跨语言翻译</text>
+<rect x="366" y="198" width="258" height="38" rx="6" fill="#FFFFFF" stroke="#F09595" stroke-width="0.5"/>
+<text x="378" y="213" font-family="sans-serif" font-size="12" fill="#501313">阿里 → 阿里</text>
+<text x="378" y="229" font-family="sans-serif" font-size="11" fill="#A32D2D">不合并词与子串</text>
+<rect x="366" y="244" width="258" height="38" rx="6" fill="#FFFFFF" stroke="#F09595" stroke-width="0.5"/>
+<text x="378" y="259" font-family="sans-serif" font-size="12" fill="#501313">同义词、词干提取也不做</text>
+<text x="378" y="275" font-family="sans-serif" font-size="11" fill="#A32D2D">不做语义归一</text>
+
+<text x="40" y="318" font-family="sans-serif" font-size="11" fill="#5F5E5A">论文措辞：normalized textual equivalence (NFKC, lowercasing, etc.)，满射 P: V → V′，有效词表减少 23%</text>
+</svg>
