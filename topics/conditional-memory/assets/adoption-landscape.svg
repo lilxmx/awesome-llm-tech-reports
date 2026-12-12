@@ -1,29 +1,48 @@
-<svg viewBox="0 0 680 440" width="680" height="440" role="img" xmlns="http://www.w3.org/2000/svg">
-<title>各家条件记忆落地对比</title>
-<desc>DeepSeek、Qwen、美团三家在旗舰模型上的记忆表规模、命名与证据来源对比。</desc>
-<text x="40" y="32" font-family="sans-serif" font-size="14" font-weight="500" fill="#2C2C2A">条件记忆落地：从论文到前沿模型</text>
-<text x="40" y="52" font-family="sans-serif" font-size="12" fill="#5F5E5A">「Engram」是 DeepSeek 品牌名，「N-gram Embedding」是通用机制名</text>
+<svg viewBox="0 0 680 566" width="680" height="566" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>各家条件记忆落地对比（含参数占比）</title>
+<desc>DeepSeek、Qwen、美团四款模型的记忆表规模、占总参数比例、命名与证据来源对比。占比按记忆表除以主干加记忆表计算。</desc>
+<text x="40" y="30" font-family="sans-serif" font-size="14" font-weight="500" fill="#2C2C2A">条件记忆落地：从论文到前沿模型</text>
+<text x="40" y="50" font-family="sans-serif" font-size="12" fill="#5F5E5A">「Engram」是 DeepSeek 品牌名，「N-gram Embedding」是通用机制名；右侧占比 = 记忆表 ÷ 总参数</text>
 
-<rect x="40" y="66" width="600" height="70" rx="8" fill="#E1F5EE" stroke="#1D9E75" stroke-width="0.5"/>
-<text x="56" y="90" font-family="sans-serif" font-size="13" font-weight="500" fill="#04342C">DeepSeek-V4.1-Flash　·　2026-09</text>
-<text x="56" y="110" font-family="sans-serif" font-size="12" fill="#0F6E56">Engram 196B · n={2,3,4} · 层 1/14 · 常驻主机内存 · 去掉短卷积</text>
-<text x="56" y="128" font-family="sans-serif" font-size="11" fill="#0F6E56">一手：技术报告 PDF（arXiv:2609.19969 p.13）</text>
+<rect x="40" y="62" width="600" height="92" rx="8" fill="#E1F5EE" stroke="#1D9E75" stroke-width="0.5"/>
+<text x="56" y="85" font-family="sans-serif" font-size="13" font-weight="500" fill="#04342C">DeepSeek-V4.1-Flash　·　2026-09</text>
+<text x="56" y="106" font-family="sans-serif" font-size="12" fill="#0F6E56">Engram 196B · n={2,3,4} · 层 1/14 · 常驻主机内存 · 去掉短卷积</text>
+<text x="56" y="125" font-family="sans-serif" font-size="11" fill="#0F6E56">552B backbone + 196B Engram = 748B 总参（论文口径）</text>
+<text x="56" y="143" font-family="sans-serif" font-size="11" fill="#0F6E56">一手：技术报告 PDF（arXiv:2609.19969 p.13）</text>
+<rect x="546" y="76" width="78" height="50" rx="8" fill="#1D9E75" stroke="#0F6E56" stroke-width="0.5"/>
+<text x="585" y="101" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="500" fill="#FFFFFF">≈26%</text>
+<text x="585" y="117" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#E1F5EE">占总参</text>
 
-<rect x="40" y="144" width="600" height="70" rx="8" fill="#E6F1FB" stroke="#378ADD" stroke-width="0.5"/>
-<text x="56" y="168" font-family="sans-serif" font-size="13" font-weight="500" fill="#0C447C">Qwen4-Max　·　2026-11</text>
-<text x="56" y="188" font-family="sans-serif" font-size="12" fill="#185FA5">N-gram Embedding 328B · 第二层查表 · 与 GDN+QSA 同框共存</text>
-<text x="56" y="206" font-family="sans-serif" font-size="11" fill="#185FA5">一手：官方博客，无独立技术报告 PDF</text>
+<rect x="40" y="162" width="600" height="92" rx="8" fill="#E6F1FB" stroke="#378ADD" stroke-width="0.5"/>
+<text x="56" y="185" font-family="sans-serif" font-size="13" font-weight="500" fill="#0C447C">Qwen4-Max　·　2026-11</text>
+<text x="56" y="206" font-family="sans-serif" font-size="12" fill="#185FA5">N-gram Embedding 328B · 第二层查表 · 与 GDN+QSA 同框共存</text>
+<text x="56" y="225" font-family="sans-serif" font-size="11" fill="#185FA5">2.4T backbone + 328B 额外记忆 = 2728B 总参（71B 激活）</text>
+<text x="56" y="243" font-family="sans-serif" font-size="11" fill="#185FA5">一手：官方博客，无独立技术报告 PDF</text>
+<rect x="546" y="176" width="78" height="50" rx="8" fill="#378ADD" stroke="#185FA5" stroke-width="0.5"/>
+<text x="585" y="201" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="500" fill="#FFFFFF">≈12%</text>
+<text x="585" y="217" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#E6F1FB">占总参</text>
 
-<rect x="40" y="222" width="600" height="70" rx="8" fill="#FAEEDA" stroke="#BA7517" stroke-width="0.5"/>
-<text x="56" y="246" font-family="sans-serif" font-size="13" font-weight="500" fill="#633806">美团 LongCat-2.0　·　2026-06</text>
-<text x="56" y="266" font-family="sans-serif" font-size="12" fill="#854F0B">N-gram Embedding 135B · n=5 · 占总参 &lt;10% · 继承自 Flash-Lite</text>
-<text x="56" y="284" font-family="sans-serif" font-size="11" fill="#854F0B">一手：官方博客（MoE 稀疏度近 97% 后的选择）</text>
+<rect x="40" y="262" width="600" height="92" rx="8" fill="#FAEEDA" stroke="#BA7517" stroke-width="0.5"/>
+<text x="56" y="285" font-family="sans-serif" font-size="13" font-weight="500" fill="#633806">美团 LongCat-2.0　·　2026-06</text>
+<text x="56" y="306" font-family="sans-serif" font-size="12" fill="#854F0B">N-gram Embedding 135B · n=5 · 继承自 Flash-Lite</text>
+<text x="56" y="325" font-family="sans-serif" font-size="11" fill="#854F0B">1.6T 总参 → 135 ÷ 1600 ≈ 8.4%（官方表述：控制在 10% 以内）</text>
+<text x="56" y="343" font-family="sans-serif" font-size="11" fill="#854F0B">一手：官方博客（MoE 稀疏度近 97% 后的选择）</text>
+<rect x="546" y="276" width="78" height="50" rx="8" fill="#BA7517" stroke="#854F0B" stroke-width="0.5"/>
+<text x="585" y="301" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="500" fill="#FFFFFF">≈8.4%</text>
+<text x="585" y="317" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#FAEEDA">占总参</text>
 
-<rect x="40" y="300" width="600" height="52" rx="8" fill="#F1EFE8" stroke="#888780" stroke-width="0.5"/>
-<text x="56" y="322" font-family="sans-serif" font-size="13" font-weight="500" fill="#2C2C2A">Qwen3.8-Flash　·　2026-08</text>
-<text x="56" y="341" font-family="sans-serif" font-size="12" fill="#5F5E5A">N-gram Embedding 51B · 二手来源，未找到官方确认，待核实</text>
+<rect x="40" y="362" width="600" height="92" rx="8" fill="#F1EFE8" stroke="#888780" stroke-width="0.5"/>
+<text x="56" y="385" font-family="sans-serif" font-size="13" font-weight="500" fill="#2C2C2A">Qwen3.8-Flash-Next　·　2026-08</text>
+<text x="56" y="406" font-family="sans-serif" font-size="12" fill="#5F5E5A">N-gram Embedding 51B · GDN+QSA+门控残差 · 已开源权重</text>
+<text x="56" y="425" font-family="sans-serif" font-size="11" fill="#5F5E5A">125B 主模型 + 51B 额外记忆 = 176B 总参（6B 激活）</text>
+<text x="56" y="443" font-family="sans-serif" font-size="11" fill="#5F5E5A">一手：Qwen 官方博客；生产版 Qwen3.8-Flash 同架构</text>
+<rect x="546" y="376" width="78" height="50" rx="8" fill="#888780" stroke="#5F5E5A" stroke-width="0.5"/>
+<text x="585" y="401" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="500" fill="#FFFFFF">≈29%</text>
+<text x="585" y="417" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#F1EFE8">占总参</text>
 
-<rect x="40" y="364" width="600" height="60" rx="8" fill="#EEEDFE" stroke="#7F77DD" stroke-width="0.5"/>
-<text x="56" y="386" font-family="sans-serif" font-size="12" font-weight="500" fill="#26215C">三家独立收敛到同一路线，但不是逐行相同的实现</text>
-<text x="56" y="406" font-family="sans-serif" font-size="11" fill="#534AB7">首创归属不清：论文自述与字节 Seed OverEncoding 关联，美团 Flash-Lite 更早有 N-gram Embedding</text>
+<rect x="40" y="464" width="600" height="88" rx="8" fill="#EEEDFE" stroke="#7F77DD" stroke-width="0.5"/>
+<text x="56" y="486" font-family="sans-serif" font-size="12" font-weight="500" fill="#26215C">口径提醒</text>
+<text x="56" y="506" font-family="sans-serif" font-size="11" fill="#534AB7">论文 §3 的最优比例约 20–25% 以「非激活参数」为分母，本图以「总参数」为分母，不能直接对照。</text>
+<text x="56" y="524" font-family="sans-serif" font-size="11" fill="#534AB7">DeepSeek 按 PDF 的 748B 口径；HF 模型卡写 485B，与论文不一致。各家实现不同，占比只作量级参考。</text>
+<text x="56" y="542" font-family="sans-serif" font-size="11" fill="#534AB7">首创归属不清：论文自述与字节 Seed OverEncoding 关联，美团 Flash-Lite 更早有 N-gram Embedding。</text>
 </svg>

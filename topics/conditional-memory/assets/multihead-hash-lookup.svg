@@ -1,0 +1,95 @@
+<svg viewBox="0 0 680 744" width="680" height="744" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>多头哈希查表与拼接</title>
+<desc>先说明为什么不能给每个 n-gram 一个槽位，再以位置 t 的后缀 2/3-gram 为例，展示每个阶用 K 个独立哈希头映射到素数大小表的下标，取出向量后按阶和头拼接成记忆向量。</desc>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+</defs>
+<text x="40" y="30" font-family="sans-serif" font-size="14" font-weight="500" fill="#2C2C2A">多头哈希查表：把组合爆炸压成固定次查表，再拼成 eₜ</text>
+
+<rect x="40" y="46" width="600" height="86" rx="12" fill="#FAEEDA" stroke="#BA7517" stroke-width="0.5"/>
+<text x="56" y="69" font-family="sans-serif" font-size="13" font-weight="500" fill="#412C11">为什么不能给每个 n-gram 一个槽位？</text>
+<text x="56" y="91" font-family="sans-serif" font-size="12" fill="#854F0B">词表 128k ⇒ 可能的 trigram ≈ (1.28×10⁵)³ ≈ 2.1×10¹⁵ 种，物理上放不下</text>
+<text x="56" y="112" font-family="sans-serif" font-size="12" fill="#854F0B">做法：用哈希把任意 n-gram 压缩到一张固定大小的素数表下标，每 token 只查固定次</text>
+
+<path d="M340 132L340 150" stroke="#888780" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+
+<rect x="40" y="154" width="600" height="98" rx="12" fill="#E1F5EE" stroke="#1D9E75" stroke-width="0.5"/>
+<text x="56" y="177" font-family="sans-serif" font-size="13" font-weight="500" fill="#04342C">① 取后缀 n-gram　　以位置 t = "Great" 为例</text>
+<rect x="56" y="188" width="104" height="26" rx="5" fill="#FFFFFF" stroke="#9FE1CB" stroke-width="0.5"/>
+<text x="108" y="205" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#04342C">Alexander</text>
+<rect x="168" y="188" width="72" height="26" rx="5" fill="#FFFFFF" stroke="#9FE1CB" stroke-width="0.5"/>
+<text x="204" y="205" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#04342C">the</text>
+<rect x="248" y="188" width="80" height="26" rx="5" fill="#9FE1CB" stroke="#1D9E75" stroke-width="0.5"/>
+<text x="288" y="205" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="500" fill="#04342C">Great ← t</text>
+<text x="348" y="205" font-family="sans-serif" font-size="11" fill="#0F6E56">gₜ,₂ = ("the", "Great")</text>
+<text x="348" y="225" font-family="sans-serif" font-size="11" fill="#0F6E56">gₜ,₃ = ("Alexander", "the", "Great")</text>
+<text x="56" y="240" font-family="sans-serif" font-size="11" fill="#0F6E56">阶数 n = 2 … N（论文 27B：N = 3）；后缀与自回归生成对齐</text>
+
+<path d="M340 252L340 268" stroke="#888780" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+
+<text x="40" y="286" font-family="sans-serif" font-size="13" font-weight="500" fill="#2C2C2A">② 每个阶配 K 个独立哈希头　（27B：K=8，图中画 3 个示意）</text>
+
+<rect x="40" y="296" width="600" height="24" rx="4" fill="#F1EFE8" stroke="#D3D1C7" stroke-width="0.5"/>
+<text x="70" y="312" font-family="sans-serif" font-size="11" fill="#5F5E5A">头 (n,k)</text>
+<text x="126" y="312" font-family="sans-serif" font-size="11" fill="#5F5E5A">哈希函数 φₙ,ₖ</text>
+<text x="246" y="312" font-family="sans-serif" font-size="11" fill="#5F5E5A">下标 zₜ,ₙ,ₖ</text>
+<text x="352" y="312" font-family="sans-serif" font-size="11" fill="#5F5E5A">素数表 Eₙ,ₖ</text>
+<text x="500" y="312" font-family="sans-serif" font-size="11" fill="#5F5E5A">取出 eₜ,ₙ,ₖ</text>
+
+<rect x="40" y="324" width="600" height="20" rx="4" fill="#E1F5EE" stroke="#9FE1CB" stroke-width="0.5"/>
+<text x="52" y="338" font-family="sans-serif" font-size="11" font-weight="500" fill="#04342C">n = 2　gₜ,₂ = ("the", "Great")</text>
+<rect x="40" y="348" width="600" height="26" rx="4" fill="#FFFFFF" stroke="#E8E6DE" stroke-width="0.5"/>
+<text x="70" y="365" font-family="sans-serif" font-size="11" fill="#2C2C2A">(2, 1)</text>
+<text x="126" y="365" font-family="sans-serif" font-size="11" fill="#0F6E56">mul-XOR(gₜ,₂)</text>
+<text x="246" y="365" font-family="sans-serif" font-size="11" fill="#2C2C2A">8,431,207</text>
+<text x="352" y="365" font-family="sans-serif" font-size="11" fill="#0F6E56">E₂,₁ [z]（M₂,₁ 为质数）</text>
+<text x="500" y="365" font-family="sans-serif" font-size="11" fill="#042C53">eₜ,₂,₁ ∈ ℝᵈ</text>
+<rect x="40" y="378" width="600" height="26" rx="4" fill="#FFFFFF" stroke="#E8E6DE" stroke-width="0.5"/>
+<text x="70" y="395" font-family="sans-serif" font-size="11" fill="#2C2C2A">(2, 2)</text>
+<text x="126" y="395" font-family="sans-serif" font-size="11" fill="#0F6E56">mul-XOR(gₜ,₂)</text>
+<text x="246" y="395" font-family="sans-serif" font-size="11" fill="#2C2C2A">3,917,441</text>
+<text x="352" y="395" font-family="sans-serif" font-size="11" fill="#0F6E56">E₂,₂ [z]（M₂,₂ 为质数）</text>
+<text x="500" y="395" font-family="sans-serif" font-size="11" fill="#042C53">eₜ,₂,₂ ∈ ℝᵈ</text>
+<rect x="40" y="408" width="600" height="26" rx="4" fill="#FFFFFF" stroke="#E8E6DE" stroke-width="0.5"/>
+<text x="70" y="425" font-family="sans-serif" font-size="11" fill="#2C2C2A">(2, 3)</text>
+<text x="126" y="425" font-family="sans-serif" font-size="11" fill="#0F6E56">mul-XOR(gₜ,₂)</text>
+<text x="246" y="425" font-family="sans-serif" font-size="11" fill="#2C2C2A">12,904,111</text>
+<text x="352" y="425" font-family="sans-serif" font-size="11" fill="#0F6E56">E₂,₃ [z]（M₂,₃ 为质数）</text>
+<text x="500" y="425" font-family="sans-serif" font-size="11" fill="#042C53">eₜ,₂,₃ ∈ ℝᵈ</text>
+<text x="562" y="425" font-family="sans-serif" font-size="10" fill="#888780">⋯ K 个</text>
+
+<rect x="40" y="442" width="600" height="20" rx="4" fill="#E1F5EE" stroke="#9FE1CB" stroke-width="0.5"/>
+<text x="52" y="456" font-family="sans-serif" font-size="11" font-weight="500" fill="#04342C">n = 3　gₜ,₃ = ("Alexander", "the", "Great")</text>
+<rect x="40" y="466" width="600" height="26" rx="4" fill="#FFFFFF" stroke="#E8E6DE" stroke-width="0.5"/>
+<text x="70" y="483" font-family="sans-serif" font-size="11" fill="#2C2C2A">(3, 1)</text>
+<text x="126" y="483" font-family="sans-serif" font-size="11" fill="#0F6E56">mul-XOR(gₜ,₃)</text>
+<text x="246" y="483" font-family="sans-serif" font-size="11" fill="#2C2C2A">6,220,083</text>
+<text x="352" y="483" font-family="sans-serif" font-size="11" fill="#0F6E56">E₃,₁ [z]（M₃,₁ 为质数）</text>
+<text x="500" y="483" font-family="sans-serif" font-size="11" fill="#042C53">eₜ,₃,₁ ∈ ℝᵈ</text>
+<rect x="40" y="496" width="600" height="26" rx="4" fill="#FFFFFF" stroke="#E8E6DE" stroke-width="0.5"/>
+<text x="70" y="513" font-family="sans-serif" font-size="11" fill="#2C2C2A">(3, 2)</text>
+<text x="126" y="513" font-family="sans-serif" font-size="11" fill="#0F6E56">mul-XOR(gₜ,₃)</text>
+<text x="246" y="513" font-family="sans-serif" font-size="11" fill="#2C2C2A">1,558,902</text>
+<text x="352" y="513" font-family="sans-serif" font-size="11" fill="#0F6E56">E₃,₂ [z]（M₃,₂ 为质数）</text>
+<text x="500" y="513" font-family="sans-serif" font-size="11" fill="#042C53">eₜ,₃,₂ ∈ ℝᵈ</text>
+<rect x="40" y="526" width="600" height="26" rx="4" fill="#FFFFFF" stroke="#E8E6DE" stroke-width="0.5"/>
+<text x="70" y="543" font-family="sans-serif" font-size="11" fill="#2C2C2A">(3, 3)</text>
+<text x="126" y="543" font-family="sans-serif" font-size="11" fill="#0F6E56">mul-XOR(gₜ,₃)</text>
+<text x="246" y="543" font-family="sans-serif" font-size="11" fill="#2C2C2A">9,776,350</text>
+<text x="352" y="543" font-family="sans-serif" font-size="11" fill="#0F6E56">E₃,₃ [z]（M₃,₃ 为质数）</text>
+<text x="500" y="543" font-family="sans-serif" font-size="11" fill="#042C53">eₜ,₃,₃ ∈ ℝᵈ</text>
+<text x="562" y="543" font-family="sans-serif" font-size="10" fill="#888780">⋯ K 个</text>
+
+<path d="M556 553L556 574" stroke="#888780" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+
+<rect x="40" y="578" width="600" height="86" rx="12" fill="#E6F1FB" stroke="#378ADD" stroke-width="0.5"/>
+<text x="56" y="601" font-family="sans-serif" font-size="13" font-weight="500" fill="#042C53">③ 拼接（concatenate，不是求和/平均）</text>
+<text x="56" y="624" font-family="sans-serif" font-size="12" fill="#185FA5">eₜ = ‖ (n=2..N) ‖ (k=1..K) eₜ,ₙ,ₖ　　∈ ℝᵈᵐᵉᵐ</text>
+<text x="56" y="645" font-family="sans-serif" font-size="11" fill="#185FA5">按 (n,k) 顺序首尾相接：(2,1),(2,2),…,(2,K),(3,1),…,(N,K)</text>
+
+<text x="40" y="690" font-family="sans-serif" font-size="11" fill="#5F5E5A">碰撞怎么被稀释：某一头撞槽只污染那一份向量，其余 K−1 头大概率仍取到不同槽；</text>
+<text x="40" y="708" font-family="sans-serif" font-size="11" fill="#5F5E5A">K 份作为独立视图拼起来交给后续门控/网络判断——不是取平均。表下标为示意数字。</text>
+<text x="40" y="730" font-family="sans-serif" font-size="11" fill="#5F5E5A">O(1) 指每 token 固定取 (N−1)×K 个槽位，不随表大小 M 增长。</text>
+</svg>

@@ -8,7 +8,7 @@ doc_type: "background-primer"
 
 # 条件记忆：Engram 与查表式记忆路线
 
-> **篇幅与阅读时间**：正文约 **9000 字**，含 6 张配图。通读约需 **20–30 分钟**。第 0–1 节是动机和命名，第 2–3 节讲 Engram 的机制与实验，第 4 节讲工程落地，第 5 节讲它与 KV Cache / GDN 的关系。
+> **篇幅与阅读时间**：正文约 **1.33 万字符**（中文约 5600 字 + 英文术语/公式/表格约 7700 字符），含 7 张配图。通读约需 **20–30 分钟**。第 0–1 节是动机和命名，第 2–3 节讲 Engram 的机制与实验，第 4 节讲工程落地，第 5 节讲它与 KV Cache / GDN 的关系。
 >
 > **文档定位**：这是一个跨模型技术专题，不绑定某一篇技术报告。它以 DeepSeek 的条件记忆论文为主干，串起 Engram 的原理、实验，以及它被多家前沿模型以「N-gram Embedding」之名落地的情况。
 >
@@ -16,9 +16,10 @@ doc_type: "background-primer"
 
 ## 0. 先用三句话建立全局
 
-1. **Transformer 没有原生的「查表」原语**。解析一个固定实体名、补全一个惯用搭配，本该一次 O(1) 查表就拿到，但只能用注意力和 FFN 一层层**用计算把它重建出来**，白耗前几层的深度。
+1. **Transformer 只有隐式的参数记忆，没有显式的查表原语**。知识当然存在参数里——FFN 常被解释为 key–value memory；但取用必须走完整的前向计算。论文的例子是 PatchScope 的 "Diana, Princess of Wales"：模型要花到第六层才把一个多 token 的固定实体拼出来。Engram 在参数记忆之外另挂一张可按 n-gram 直接寻址的表，查一次拿到局部模式向量并注入浅层，让同样的层数干更多的活。【论文事实 + 合理解释】
+   > 这里的 **O(1) 只指查表操作本身**相对表大小是常量级（每 token 取固定个槽位），不是端到端生成复杂度；也不意味着知识不在参数里——Engram 表本身也是可学习参数。
 2. **条件记忆（Engram）补上第二条稀疏轴**。MoE 是「条件计算」——按隐状态动态挑专家；Engram 是「条件记忆」——按输入 token 的 n-gram 确定性查一张静态表。一个动、一个静，正好互补。
-3. **它已经不是论文演示**。DeepSeek-V4.1-Flash 挂了 196B 记忆表并常驻主机内存；Qwen4-Max 挂了 328B；美团 LongCat-2.0 挂了 135B。三家独立收敛到同一路线。
+3. **它已经不是论文演示**。DeepSeek-V4.1-Flash 挂了 196B 记忆表（占总参约 26%）并常驻主机内存；Qwen4-Max 328B（约 12%）；美团 LongCat-2.0 135B（约 8.4%）；Qwen3.8-Flash-Next 51B（约 29%）。四款独立收敛到同一路线，但记忆表占比差异很大。
 
 ---
 
@@ -29,9 +30,11 @@ doc_type: "background-primer"
 论文的出发点是一个二分：
 
 - **组合推理**（compositional reasoning）：需要多层、动态的计算，比如解一道新数学题。这部分该交给注意力和 MoE。
-- **知识检索**（knowledge retrieval）：命名实体、固定搭配、模板化句式，是局部的、静态的、高度刻板的。比如解析 "the capital of France" 这种固定短语。
+- **知识检索**（knowledge retrieval）：命名实体、固定搭配、模板化句式，是局部的、静态的、高度刻板的。
 
-标准 Transformer 对两者一视同仁——都靠计算。结果是：大量本可查表的静态模式，被前几层网络当成一个小型检索任务反复重建。论文管这叫 transformer 的"致命缺陷"（fatal flaw）之一：**没有原生的知识查找操作**。
+**先澄清一个容易误读的点**：论文并不是说 Transformer 没把知识存进参数。恰恰相反，它在相关工作里明确承认 FFN 被广泛假设为 key–value memory（第一层当 key 探针、第二层把 value 写进残差流），也列举了 knowledge neuron、ROME/MEMIT 等证据。问题在于这种记忆是**隐式、分布式**的——没有一个能按输入字符串直接寻址的入口，取用它得靠层层前向把表示"算"出来。所以准确的对立不是"参数 vs 表"，而是**隐式分布式记忆 vs 显式可寻址记忆**。
+
+论文用 PatchScope 的实体解析案例说明这一点（Table 3，复现自 Ghandeharioun et al. 2024）：要形成 "Diana, Princess of Wales" 这个实体的内部表示，模型在第 1–2 层只有 "Wales"，第 3 层是 "Country in Europe"，到第 6 层才拼出完整实体。作者的结论是：一个高度刻板的多 token 实体，却要消耗多个早期层逐步组合特征——"a process that could theoretically be identified via a knowledge lookup operation"。标准 Transformer 对组合推理和静态检索一视同仁，都靠计算；这就是摘要里 "lack a native primitive for knowledge lookup, forcing them to inefficiently simulate retrieval through computation" 的具体所指。【论文事实】
 
 ### 1.2 两条稀疏轴：条件计算 vs 条件记忆
 
@@ -80,9 +83,22 @@ NFKC 是 Unicode 的标准规范化形式之一（Normalization Form KC，兼容
 
 **② 构造后缀 n-gram**。取以当前位置 `t` 结尾的连续压缩 token：`g_{t,n} = (x'_{t-n+1}, …, x'_t)`。用后缀而非前缀，是为了和自回归生成对齐——模型看到的永远是"到目前为止的历史"。
 
-**③ 多头哈希查表**。这是修补经典 n-gram「组合爆炸」的关键——词表 128k 时 trigram 组合数是天文数字，不可能每个 n-gram 给一个槽位。做法是：每个 n 阶配 `K` 个独立哈希头（27B 用 8 个），每头用 multiplicative-XOR 哈希函数 `φ_{n,k}` 把 `g_{t,n}` 映射到一个**素数大小** embedding 表 `E_{n,k}` 的下标，再取出 `e_{t,n,k} = E_{n,k}[z]`。素数表大小 + 多头是为了**降低哈希碰撞**——不同 n-gram 撞到同一槽会互相污染，多头相当于做多次独立抽样、碰撞后平均掉。【论文事实：§2.2，论文只说用 multiplicative-XOR hash，未给内部公式】
+**③ 多头哈希查表**。这是修补经典 n-gram「组合爆炸」的关键——词表 128k 时 trigram 组合数约 `2.1×10¹⁵`，不可能每个 n-gram 给一个槽位。做法是：每个 n 阶配 `K` 个独立哈希头（27B 用 8 个），每头用 multiplicative-XOR 哈希函数 `φ_{n,k}` 把 `g_{t,n}` 映射到一个**素数大小** embedding 表 `E_{n,k}` 的下标，再取出 `e_{t,n,k} = E_{n,k}[z]`。素数表大小 + 多头是为了**降低哈希碰撞**——不同 n-gram 撞到同一槽会互相污染；某一头撞槽只污染那一份向量，其余 `K−1` 头大概率仍取到不同槽，多份独立视图拼起来交给后续网络判断，**不是取平均**。【论文事实：§2.2，论文只说用 multiplicative-XOR hash，未给内部公式】
 
-**④ 拼接**。把所有阶数、所有头的结果拼起来得到记忆向量 `e_t ∈ R^{d_mem}`。这一步完全确定性——给定 token 序列就能算，**不需要等隐状态**，这是后面能从主机内存异步预取的前提。
+论文 Figure 1 是模块总图，没有单独画这一步的细节；下面这张图按 §2.2 的公式把③和④拆开重画了一遍（图中下标为示意数字，不是论文实测值）：
+
+![多头哈希查表与拼接详解](assets/multihead-hash-lookup.png)
+
+配合图走一遍：位置 `t = "Great"`，后缀 bigram 是 `("the","Great")`，trigram 是 `("Alexander","the","Great")`。以 bigram 为例，8 个哈希头各自算出一个下标 `z_{t,2,k}`，分别从自己的素数表 `E_{2,k}` 取出一个向量；trigram 同样做 8 次。于是每个 token 一共取 **`(N−1)×K`** 个槽位（27B 的 `N=3, K=8`，即 16 个）——这个数量固定，不随表大小增长，这就是 "O(1)" 的确切含义。
+
+**④ 拼接**。把所有阶数、所有头的结果**按 `(n,k)` 顺序首尾相接**得到记忆向量 `e_t ∈ R^{d_mem}`：
+
+```text
+e_t = ‖_{n=2}^{N} ‖_{k=1}^{K} e_{t,n,k}
+     = [ e_{t,2,1}; e_{t,2,2}; …; e_{t,2,K}; e_{t,3,1}; …; e_{t,N,K} ]
+```
+
+注意是拼接（concatenate）而非求和或平均：每个头贡献独立的维度，模型后续可以按需区分哪一份可信。这一步完全确定性——给定 token 序列就能算，**不需要等隐状态**，这是后面能从主机内存异步预取的前提。
 
 ### 2.2 融合阶段：让静态向量活起来
 
@@ -154,10 +170,12 @@ v_t = W_V · e_t
 
 > **口径提醒**：摘要写 "MMLU +3.4"，但 Table 1 里 MMLU 实际是 57.4→60.4（**+3.0**），+3.4 对应的是 **MMLU-Redux**。引用时用表格分项数字更稳妥。【论文事实：摘要与 Table 1】
 
-作者的机制解释有两层：
+作者的机制解释有两层，都要按字面理解——**不是让简单问题少走几层，所有层照常执行**，而是每层干的活变了：
 
-- **变相加深网络**：早期层不再忙于重建"实体名、固定搭配"这类静态模式，深度被留给真正的推理；
+- **变相加深网络**：早期层不必再用多层去组合静态实体/搭配，深度被留给真正的推理。论文用两个内部探针支撑：LogitLens 显示带 Engram 的各层更早接近最终预测（早期块差距最大）；CKA 显示 Engram-27B 第 5 层的表示最接近 MoE 基线第 12 层。作者称之为 "effective depth" 的提升。
 - **注意力容量腾给全局**：局部依赖交给查表后，注意力更专注于长程关系——这解释了 Multi-Query NIAH 从 84.2 涨到 97.0，是所有指标里最突出的一项。
+
+补一个能说明"记忆放在哪里"的证据：推理时把 Engram 的稀疏 embedding 输出整个掐掉、主干不动，事实类基准掉到原来的 29–44%（TriviaQA 仅 29%），阅读理解仍有 81–93%（C3 为 93%）。作者据此称 Engram 是参数化知识的主要存放处——注意这是**另一处参数**，不是 Transformer 参数之外的东西。【论文事实，§6.3】
 
 所以"记忆模块"名字叫记忆，最大收益却在推理和长上下文上。【论文事实 + 合理解释】
 
@@ -178,9 +196,11 @@ Engram 的寻址只依赖输入 token ID、在前向计算之前就已知，因�
 
 ## 5. 落地版图：从论文到前沿模型
 
-这是条件记忆区别于普通学术论文的地方——它已经在多款 2026 年前沿旗舰上实装。注意各家命名不同：**"Engram" 是 DeepSeek 的品牌名，"N-gram Embedding" 是通用的机制名**。
+这是条件记忆区别于普通学术论文的地方——它已经在多款 2026 年前沿旗舰上实装。注意各家命名不同：**"Engram" 是 DeepSeek 的品牌名，"N-gram Embedding" 是通用的机制名**。下图在四款模型的记忆表规模之外，补上了**记忆表占总参数的比例**。
 
 ![各家条件记忆落地对比](assets/adoption-landscape.png)
+
+> **占比口径**：统一按 `记忆表参数 ÷ (主干参数 + 记忆表参数)` 计算。论文的 20–25% 最优比例用的是「非激活参数」作分母，与本图不同口径，不能直接对照。
 
 ### 5.1 DeepSeek-V4.1-Flash：论文作者自己的落地
 
@@ -194,25 +214,28 @@ Engram 的寻址只依赖输入 token ID、在前向计算之前就已知，因�
 - 推理时确定性地址允许经 RDMA 从主机内存预取，第一模块的预取与第一个 Transformer block 重叠；
 - RL rollout 期间表留在 GPU 显存，以降低主机内存碎片导致的 OOM。
 
-架构账本：552B backbone + 196B Engram。Hugging Face 模型卡另写 Model size 485B，与论文计数口径不一致——本专题以 PDF 为准。详见仓库 [DeepSeek-V4.1-Flash 解读](../../models/DeepSeek-V4.1-Flash/DeepSeek-V4.1-Flash_中文技术解读.md)。
+架构账本：552B backbone + 196B Engram = 748B 总参，记忆表占 **约 26.2%**（`196 ÷ 748`）。Hugging Face 模型卡另写 Model size 485B，与论文计数口径不一致——本专题以 PDF 为准。详见仓库 [DeepSeek-V4.1-Flash 解读](../../models/DeepSeek-V4.1-Flash/DeepSeek-V4.1-Flash_中文技术解读.md)。
 
 ### 5.2 Qwen4-Max：和 GDN 同框出现
 
-**一手来源：官方博客**（2026-11-16，无独立技术报告 PDF）。Qwen4-Max 架构是 **2.4T 主干 + 71B 激活 + 328B N-gram Embedding**，官方原话："根据局部上下文查表，在第二层提供局部 token 模式的表示，以较低的额外计算开销扩展模型容量"。【厂商博客】
+**一手来源：官方博客**（2026-11-16，无独立技术报告 PDF）。Qwen4-Max 架构是 **2.4T 主干 + 71B 激活 + 额外 328B N-gram Embedding**，官方原话："根据局部上下文查表，在第二层提供局部 token 模式的表示，以较低的额外计算开销扩展模型容量"。按 2728B 总参计算，记忆表占 **约 12.0%**。【厂商博客】
 
 这里有个关键观察：**Qwen4-Max 同时用了 GDN + QSA + Gated Residual + N-gram Embedding**——每四层里三层 Gated DeltaNet 把历史压成固定状态、一层 QSA 做稀疏选择，而 N-gram Embedding 在第二层提供局部模式表示。这正好坐实了 §5.1 要讲的关系：**条件记忆与 GDN 不是二选一，而是正交共存**。
 
 ### 5.3 美团 LongCat-2.0：MoE 稀疏度触顶后的选择
 
-**一手来源：官方博客**（2026-06 发布、07 开源）。LongCat-2.0 引入 **135B N-gram Embedding**，n=5，继承自更早的 LongCat-Flash-Lite。官方给的理由很直白：MoE 稀疏度已接近 97%，此时再加 135B 专家参数收益很小，不如投给 N-gram Embedding；同时把该模块占比控制在总参 10% 以内，因为实验发现占比超过 50% 时它的相对优势会消失。推理阶段把参数从专家转移到 N-gram Embedding 还能降低大 batch 解码的显存 I/O。【厂商博客：longcat.chat/blog/longcat-2.0、tech.meituan.com】
+**一手来源：官方博客**（2026-06 发布、07 开源）。LongCat-2.0 总参 1.6T、每 token 激活约 48B，引入 **135B N-gram Embedding**，n=5，继承自更早的 LongCat-Flash-Lite。按 1600B 总参计算，记忆表占 **约 8.4%**，官方表述为"控制在 10% 以内"——两者一致。官方给的理由很直白：MoE 稀疏度已接近 97%，此时再加 135B 专家参数收益很小，不如投给 N-gram Embedding；实验发现占比超过 50% 时它的相对优势会消失。推理阶段把参数从专家转移到 N-gram Embedding 还能降低大 batch 解码的显存 I/O。【厂商博客：longcat.chat/blog/longcat-2.0、tech.meituan.com】
 
-### 5.4 Qwen3.8-Flash：待核实的二手数据
+### 5.4 Qwen3.8-Flash-Next：Qwen4 架构的开源预览
 
-多个二手渠道称 Qwen3.8-Flash（2026-08）引入了 51B N-gram Embedding。**本专题未找到对应的官方一手确认，标注为二手来源、待核实**，不作为结论使用。【二手来源】
+**一手来源：Qwen 官方博客**（2026-08-26，附带技术报告）。此前本专题把 51B 这一数字标为"二手待核实"，现已找到官方确认，证据等级升级为【厂商博客】。
+
+博客原文给出：**125B 主模型 + 额外 51B N-gram Embedding，每 token 激活 6B**。按 176B 总参计算，记忆表占 **约 29.0%**——是四款里占比最高的。官方明确说这张表"确定性寻址、不计入每 token 的矩阵乘法预算"，并可卸载到主机内存异步预取。该模型是 Qwen4 架构的早期预览，**生产版 Qwen3.8-Flash（QwenCloud 上的服务名）沿用同一架构**。【厂商博客：qwen.ai/blog?id=qwen3.8-flash-next】
 
 ### 5.5 事实边界与争议
 
-- **命名差异**：三家都叫 "N-gram Embedding" 而非 Engram，机制同族但不是逐行相同的实现——DeepSeek 有 tokenizer compression 和上下文门控、V4.1 还去掉了短卷积；Qwen 只说"第二层查表"；美团用 n=5。不能把它们说成同一个模块。
+- **命名差异**：除 DeepSeek 外各家都叫 "N-gram Embedding"，机制同族但不是逐行相同的实现——DeepSeek 有 tokenizer compression 和上下文门控、V4.1 还去掉了短卷积；Qwen 只说"第二层查表"；美团用 n=5。不能把它们说成同一个模块。
+- **占比差异大**：四款的记忆表占总参 8.4%–29%，没有收敛到一个统一比例。但注意各家主干规模、稀疏度、实现细节都不同，且分母口径与论文 §3 的最优比例不一致，不能据此判断谁更接近理论最优。
 - **首创归属不清**：Engram 论文自己提到与字节 Seed 的 OverEncoding 等工作有关联，美团 Flash-Lite 的 N-gram Embedding 也早于 LongCat-2.0。谁先谁后、是否互相借鉴，公开材料说不清；能确认的只是多家都收敛到了这个方向。
 - **独立验证不足**：有业界观点指出，该路线缺乏权威第三方基准报告，性能验证仍存疑；生态和商业化能力也弱于成熟方案。这些属于评论性意见，不是论文结论。【二手来源】
 
@@ -238,7 +261,7 @@ Engram 的寻址只依赖输入 token ID、在前向计算之前就已知，因�
 
 ### 6.2 正交共存，而非二选一
 
-两者设计哲学一致——**用存储换计算**：GDN 把 O(L²) 的逐对比较挪进固定大小的状态 `S`，O(1) 递推更新；Engram 把前几层重建实体/搭配的计算挪进 embedding 表，O(1) 查表取出。
+两者设计哲学一致——**用存储换计算**：GDN 把 O(L²) 的逐对比较挪进固定大小的状态 `S`，O(1) 递推更新；Engram 把前几层隐式组合局部静态模式的那部分负担挪进 embedding 表，O(1) 查表取出（此处 O(1) 同样是"查表操作相对表大小为常量"，不是端到端）。
 
 但它们解决的是不同问题，所以**可以在同一个模型里共存**。Qwen4-Max 就是活证据：GDN 层管动态历史压缩，N-gram Embedding 层管静态局部模式，两者并行不悖。【厂商博客 + 合理解释】
 
@@ -248,7 +271,7 @@ Engram 的寻址只依赖输入 token ID、在前向计算之前就已知，因�
 
 | 问题 | 答案 |
 | --- | --- |
-| 它解决什么 | 静态知识不该用多层计算重建；给 Transformer 补一个原生查表原语 |
+| 它解决什么 | 给隐式参数记忆补一个显式查表入口；静态局部模式不再消耗早期层深度（层数不变，有效深度变深） |
 | 两条稀疏轴 | MoE＝条件计算（按隐状态路由）；Engram＝条件记忆（按 token ID 查表） |
 | 为什么叫 conditional | 稀疏激活的条件性 + 门控注入的条件性；内容静态但取用有条件 |
 | 检索四步 | token 压缩 → 后缀 n-gram → 多头哈希 → 拼接 |
@@ -256,7 +279,7 @@ Engram 的寻址只依赖输入 token ID、在前向计算之前就已知，因�
 | 分配律 | U 型：约 20–25% 非激活参数给记忆，跨规模稳定 |
 | 最大收益 | 推理与长上下文（MQ-NIAH +12.8），不只是知识检索 |
 | 系统红利 | 确定性寻址 → 主机内存预取，100B 表 offload 吞吐损失 <3% |
-| 谁在用 | DeepSeek-V4.1-Flash 196B（PDF）、Qwen4-Max 328B（博客）、LongCat-2.0 135B（博客）、Qwen3.8-Flash 51B（二手待核） |
+| 谁在用 | V4.1-Flash 196B ≈26%（PDF）、Qwen4-Max 328B ≈12%（博客）、LongCat-2.0 135B ≈8.4%（博客）、Qwen3.8-Flash-Next 51B ≈29%（博客） |
 | 与 GDN 关系 | 两种记忆载体，正交共存；Qwen4-Max 同框使用 |
 
 ---
@@ -264,5 +287,5 @@ Engram 的寻址只依赖输入 token ID、在前向计算之前就已知，因�
 **主要来源**
 
 - 论文：Cheng et al., *Conditional Memory via Scalable Lookup: A New Axis of Sparsity for Large Language Models*（arXiv:2601.07372，2026-01 投稿、2026-07 v2），DeepSeek-AI + 北京大学。
-- 一手模型材料：DeepSeek-V4.1-Flash 技术报告（arXiv:2609.19969）；Qwen4-Max 官方博客（qwen.ai/blog?id=qwen4-max）；LongCat-2.0 官方博客（longcat.chat、tech.meituan.com）。
+- 一手模型材料：DeepSeek-V4.1-Flash 技术报告（arXiv:2609.19969）；Qwen4-Max 官方博客（qwen.ai/blog?id=qwen4-max）；LongCat-2.0 官方博客（longcat.chat、tech.meituan.com）；Qwen3.8-Flash-Next 官方博客（qwen.ai/blog?id=qwen3.8-flash-next）。
 - 相关专题：[KV Cache：底层原理与优化路线](../kv-cache/README.md)。

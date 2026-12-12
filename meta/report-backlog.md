@@ -2,7 +2,7 @@
 
 本文件只登记**候选材料、来源和取证结论**，不写中文解读。解读正文请按 [report-design-guide.md](report-design-guide.md) 在 `models/<model>/` 下新建。
 
-- 最近一次更新：2026-11-26
+- 最近一次更新：2026-12-12
 - 取证规则：仅把实际打开的厂商一手页面（arXiv 摘要页、官方博客、System Card 页面）记为「已核实」；只有二手来源的条目记入「暂不收录」。
 - 厂商范围：Kimi / GLM / DeepSeek / Qwen / OpenAI / Anthropic 的旗舰模型；不收录小模型、垂直模型与纯 benchmark 论文。
 - OpenAI 与 Anthropic 不为旗舰模型发布传统 arXiv 技术报告，其事实上的技术文档是 **System Card（PDF）+ 配套发布博客**。
@@ -28,6 +28,7 @@
 | Moonshot AI | Kimi K2.5 | 2026-02-02（v2：2026-08-07） | arXiv 技术报告 | [arXiv:2602.02276](https://arxiv.org/abs/2602.02276) | [PDF](../sources/Kimi-K2.5-Tech-Report-arxiv-2602.02276.pdf) | 已核实 |
 | 智谱 GLM | GLM-5.3 | 2026-08-14 | 官方技术博客 | https://z.ai/blog/glm-5.3 | 无（博客） | 已核实 |
 | Qwen | Qwen3.8-Omni-Flash | 2026-09-18 | 官方技术博客 | [Qwen 研究索引](https://qwen.ai/research) | 无（博客） | 已核实（索引页） |
+| Qwen | Qwen3.8-Flash-Next | 2026-08-26 | 官方技术博客 + 技术报告 | https://qwen.ai/blog?id=qwen3.8-flash-next | 无（博客） | 已核实（Qwen4 架构预览，非旗舰本身；因 51B N-gram Embedding 取证登记） |
 
 ## 现有条目的证据源升级
 
